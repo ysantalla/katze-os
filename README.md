@@ -363,7 +363,7 @@ gputop                         # xps16-da16260: GPU use per application
 nvtop                          # GPU load, clock, video engines and memory, with graphs
 ```
 
-When `katze-update.timer` downloads an update, a notification shows the version and a **Restart now** button. It never restarts by itself, and it comes back at each login until you restart. The button restarts through Plasma, so apps can ask about unsaved work.
+When `katze-update.timer` downloads an update, a notification shows the version and a **Restart now** button. It never restarts by itself. It closes after four hours, and comes back at each login and every day at 10:00 until you restart; a newer update replaces it. The button restarts through Plasma, so apps can ask about unsaved work.
 
 On any network, the firewall only lets in DHCPv6, local discovery, KDE Connect and GNOME Network Displays, so development servers and containers stay out of reach. Your devices on Tailscale can still reach them. To open the usual Fedora ports on your home network, mark it once (`nmcli connection show` lists the names):
 

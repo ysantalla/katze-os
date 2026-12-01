@@ -22,7 +22,11 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 **Verified in the VM (2026-11-24):** after the switch to the registry, `katze-update.timer` fetched a newer image by itself and the VM booted it on the next restart. Later that day an image downloaded with `bootc upgrade` was applied by `systemctl reboot`, and one downloaded after a restart waited for the next.
 
+**On the XPS (2026-12-01), from a checkout, not from the image:** the update notice stayed open from 2026-11-27, so `45.20261130`, staged on 2026-11-30, was never announced: `katze-update-notify.service` was still starting. With the new `update-notify.sh` and copies of the units under other names, watching a scratch file: the notice ends by itself after its lifetime (tried with 6 s), a newer version closes the open notice and shows its own, and so does starting the announce service by hand, as the daily timer does. Each notice left was closed on the session bus, and stopping the service ends with `Result=success`.
+
 ## Not tested yet
+
+- The update notice's four hours and `katze-update-announce.timer` at 10:00, from a published image.
 
 - The change list in the update notification (`update-changes.sh`): it needs two published images that both carry `/usr/share/katze/changelog`.
 - `pins.yml` and `prune.yml` on GitHub: opening the issue, and deleting versions, which may need the package to give this repository the Admin role.
@@ -36,6 +40,5 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 ## Known small improvements, not applied
 
-- A second update staged while the first notification is still open is not announced, because `notify-send` is still waiting. The restart applies the newest one anyway.
 - A wrong ID in `flatpaks.list` makes `katze-flatpaks.service` retry every hour without end.
 - `mise run build` reuses a stale local base.
