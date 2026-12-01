@@ -352,7 +352,7 @@ ok "Dark Mode switches to Katze Dark" kde_default kdeglobals KDE DefaultDarkLook
 ok "Dark Mode switches back to Katze Light" kde_default kdeglobals KDE DefaultLightLookAndFeel katze-light
 ok "Slack launcher forwards links" all_exec_have /usr/share/katze/applications/com.slack.Slack.desktop "--file-forwarding com.slack.Slack"
 ok "update notification restarts through Plasma" grep -q 'org.kde.Shutdown' /usr/libexec/katze/update-notify.sh
-ok "update notification closes by itself" grep -q -- '--expire-time="\$LIFETIME"' /usr/libexec/katze/update-notify.sh
+ok "update notification closes by itself" grep -q 'expire-time="[$]LIFETIME"' /usr/libexec/katze/update-notify.sh
 ok "a newer update replaces an open notification" grep -qx 'Unit=katze-update-announce.service' /usr/lib/systemd/user/katze-update-notify.path
 ok "no sub-pixel text in fontconfig" not test -e /etc/fonts/conf.d/10-sub-pixel-rgb-for-kde.conf
 ok "Calibri documents use Carlito" font_for Calibri Carlito
