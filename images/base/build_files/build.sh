@@ -63,10 +63,11 @@ systemctl --global enable podman.socket
 # Quiet the "Emulate Docker CLI" line podman-docker prints on every command
 touch /etc/containers/nodocker
 
-# Per-user: announces a downloaded update at login and when one arrives
+# Per-user: announces a downloaded update at login, when one arrives, and once a day
 systemctl --global enable \
   katze-update-notify.service \
-  katze-update-notify.path
+  katze-update-notify.path \
+  katze-update-announce.timer
 
 # Per-user: installs the launchers for Flatpak apps at login
 systemctl --global enable katze-desktop-entries.service

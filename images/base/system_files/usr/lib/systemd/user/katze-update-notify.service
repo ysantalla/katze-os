@@ -5,7 +5,9 @@ After=graphical-session.target
 PartOf=graphical-session.target
 
 [Service]
-Type=oneshot
+# Not oneshot: it runs for as long as the notice is shown, and a start job that
+# lasted that long would hold every later start
+Type=exec
 ExecStart=/usr/libexec/katze/update-notify.sh
 
 [Install]

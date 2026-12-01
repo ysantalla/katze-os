@@ -1,0 +1,11 @@
+[Unit]
+Description=katze-os: show the update notice, replacing one that is still open
+ConditionPathExists=/run/katze/update-pending
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+# A path or a timer can only start a unit, which does nothing while the notice is open.
+# Restarting closes that notice and shows the current version.
+ExecStart=/usr/bin/systemctl --user --no-block restart katze-update-notify.service

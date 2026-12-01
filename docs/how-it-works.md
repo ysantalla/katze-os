@@ -93,7 +93,7 @@ flowchart LR
 | `katze-setup.service` | each boot | `incus-admin` group with nobody in it, subuid and subgid ranges |
 | `katze-flatpaks.service` | boot, when `flatpaks.list` changed | installs the listed Flatpaks, never removes |
 | `katze-update.timer` | every 6 h | downloads a new image, never on battery or a metered connection, never reboots |
-| `katze-update-notify` (user) | login, and when an update arrives | the notification with up to five changes and a Restart button |
+| `katze-update-notify` (user) | login, when an update arrives, and daily at 10:00 while one waits (`katze-update-announce.timer`) | the notification with up to five changes and a Restart button, which closes after four hours |
 | `katze-image-age.timer` (user) | daily | warns when the running image is over 14 days old |
 | `katze-desktop-entries.service` (user) | login | Slack and ONLYOFFICE launchers with the owner's arguments |
 | `katze-icons.service` (user) | login | Katze Mono icons for the user's own applications |

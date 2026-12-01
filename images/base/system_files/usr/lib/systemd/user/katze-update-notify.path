@@ -4,6 +4,8 @@ PartOf=graphical-session.target
 
 [Path]
 PathChanged=/run/katze/update-pending
+# Not katze-update-notify.service itself: a newer version has to replace an open notice
+Unit=katze-update-announce.service
 
 [Install]
 WantedBy=graphical-session.target
