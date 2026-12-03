@@ -90,11 +90,13 @@ Add these to the first-day baseline of `xps16-plan.md` (`fwupdmgr get-devices`,
 
 - [x] The RGB camera on the stock kernel: works in the sensor's full mode only,
       upside down. See `docs/status/xps16-da16260.md`.
-- [ ] After a new kernel or libcamera: the picture is still the right way up.
-      If Fedora's kernel starts to report the rotation
-      (<https://bugzilla.redhat.com/show_bug.cgi?id=2563275>), remove
-      `video-direction` from `camera.py`. `kernel-watch.yml` opens an issue
-      when that bug leaves `NEW`.
+- [x] The picture the right way up: Fedora's 7.3.6 (image `45.20261201`)
+      carries an ipu-bridge quirk for the DA16260, not upstream yet, so the
+      kernel reports the sensor's rotation (`cam -c '\_SB_.LNK1' -p`:
+      `Rotation = 180`) and libcamera turns it. `camera.py` turns it only when
+      the kernel reports no rotation
+      (<https://bugzilla.redhat.com/show_bug.cgi?id=2563275>).
+- [ ] From the image: Chrome shows the picture the right way up on 7.3.6.
 - [ ] When Fedora 45 ships kernel 7.4 (expected around January 2027), check
       `CONFIG_VIDEO_INTEL_IPU6_IPU7` and repeat the camera test. The camera is
       the only reason to retest on 7.4. `kernel-watch.yml` opens an issue when

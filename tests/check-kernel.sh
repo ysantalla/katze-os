@@ -4,7 +4,8 @@
 #             (Adaptive-Sync), which the kernel does not read, so KWin says "incapable" (2026-11-25).
 #   hm1092    the infrared camera's sensor has no driver upstream; the image builds its own (module.yml).
 #   linux-7.4 Fedora 45's kernel reaches 7.4, with IPU7 in the IPU6 driver: retest the camera.
-#   rotation  Fedora bug 2563275, the internal camera upside down; camera.py turns it over.
+#   rotation  Fedora bug 2563275, the internal camera upside down: Fedora's 7.3.6 carries a fix that is not
+#             upstream yet, and camera.py turns the picture whenever the kernel does not report it.
 # Without arguments: one line per subject that moved, "<key><TAB><where><TAB><what><TAB><URL>", and nothing
 # when none did. A failed download fails the script. `title <key>` and `steps <key>` print the issue's text.
 set -euo pipefail
@@ -47,8 +48,9 @@ steps() {
     echo "4. Record it in \`docs/status/xps16-da16260.md\` and close this issue."
     ;;
   rotation)
-    echo "1. Read the bug. If Fedora's kernel reports the rotation, the picture of \`camera.py\` will be upside down once it arrives."
-    echo "2. On the image with that kernel: \`cam -l\` shows the rotation; remove \`video-direction\` from \`camera.py\` in the same change."
+    echo "1. Read the bug: is the ipu-bridge quirk for the DA16260 upstream, and in which release?"
+    echo "2. Once every kernel the image can get reports the rotation (\`cam -c '\\_SB_.LNK1' -p\`: \`Rotation = 180\`),"
+    echo "   \`camera.py\` can drop \`sensor_rotation()\` and its \`video-direction\`."
     echo "3. Record it in \`docs/status/xps16-da16260.md\` and close this issue."
     ;;
   *) return 1 ;;
@@ -58,7 +60,7 @@ steps() {
 case ${1-} in
 title | steps) "$1" "$2"; exit ;;
 "") ;;
-*) sed -n 2,9p "$0"; exit 2 ;;
+*) sed -n 2,10p "$0"; exit 2 ;;
 esac
 
 tmp=$(mktemp -d)
