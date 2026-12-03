@@ -1,7 +1,7 @@
 name: kernel watch
 
 # The XPS 16 waits on the kernel and Fedora for some things: VRR on its panel, a driver for its infrared
-# sensor, Linux 7.4 for the camera, and a fix for the camera's rotation (tests/check-kernel.sh lists them).
+# sensor and Linux 7.4 for the camera (tests/check-kernel.sh lists them).
 # Once a week that script looks at Linux master, drm-tip, the media tree, Fedora 45's updates and Fedora's
 # Bugzilla, and this opens one issue per subject the first time it moves. It changes no file, and never
 # reopens an issue the owner closed: each change needs a look by hand anyway.

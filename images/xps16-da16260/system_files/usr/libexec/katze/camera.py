@@ -3,9 +3,10 @@
 
 libcamera aborts when it is asked for 1080p or less on this machine, because the sensor's
 1928x1088 mode does not work behind Intel's CVS chip. This process always asks for 1440p, which
-uses the sensor's full mode, has the GPU turn the picture over (the sensor is mounted upside
-down) and scale it to 1080p. The camera is on only while an application uses it, in a process of
-its own: libcamera 0.7.2 leaves two threads and a GPU buffer behind each time, and can abort.
+uses the sensor's full mode, and has the GPU scale it to 1080p. The sensor is mounted upside
+down: since kernel 7.3.6 the kernel says so, and libcamera turns the picture itself. The camera is
+on only while an application uses it, in a process of its own: libcamera 0.7.2 leaves two threads
+and a GPU buffer behind each time, and can abort.
 """
 
 import fcntl
@@ -38,9 +39,7 @@ CAMERA = (
     r"/usr/bin/gst-launch-1.0 -q -e libcamerasrc camera-name=\\_SB_.LNK1 ! "
     "video/x-raw,format=RGBx,width=2560,height=1440 "
     "! queue max-size-buffers=2 leaky=downstream "
-    # If a kernel starts to report that the sensor is upside down, libcamera may turn it itself:
-    # then remove video-direction.
-    f"! vapostproc video-direction=180 ! video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! fdsink fd=1 sync=false"
+    f"! vapostproc ! video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! fdsink fd=1 sync=false"
 ).split()
 # A new consumer makes its node go running, idle and running again
 STOP_DELAY_MS = 1500
