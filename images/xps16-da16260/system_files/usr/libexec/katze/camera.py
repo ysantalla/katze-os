@@ -4,14 +4,16 @@
 libcamera aborts when it is asked for 1080p or less on this machine, because the sensor's
 1928x1088 mode does not work behind Intel's CVS chip. This process always asks for 1440p, which
 uses the sensor's full mode, and has the GPU scale it to 1080p. The sensor is mounted upside
-down: since kernel 7.3.6 the kernel says so, and libcamera turns the picture itself. The camera is
-on only while an application uses it, in a process of its own: libcamera 0.7.2 leaves two threads
-and a GPU buffer behind each time, and can abort.
+down: Fedora's 7.3.6 kernel says so, and libcamera turns the picture itself; with a kernel that
+does not, the GPU turns it. The camera is on only while an application uses it, in a process of
+its own: libcamera 0.7.2 leaves two threads and a GPU buffer behind each time, and can abort.
 """
 
 import fcntl
+import glob
 import os
 import signal
+import struct
 import subprocess
 import sys
 import threading
@@ -34,13 +36,43 @@ OUTPUT = (
     "! pipewiresink mode=provide sync=false async=false "
     f'stream-properties="props,media.class=Video/Source,media.role=Camera,node.name={NAME},node.description=Camera"'
 )
-CAMERA = (
-    # The colour sensor's ACPI name: the infrared one, LNK0, could be a camera to libcamera too
-    r"/usr/bin/gst-launch-1.0 -q -e libcamerasrc camera-name=\\_SB_.LNK1 ! "
-    "video/x-raw,format=RGBx,width=2560,height=1440 "
-    "! queue max-size-buffers=2 leaky=downstream "
-    f"! vapostproc ! video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! fdsink fd=1 sync=false"
-).split()
+SENSOR = "ov08x40"
+# VIDIOC_G_CTRL and V4L2_CID_CAMERA_SENSOR_ROTATION
+G_CTRL, ROTATION = 0xC008561B, 0x009A0923
+
+
+def sensor_rotation():
+    """The rotation the kernel reports for the sensor, which libcamera corrects, or 0."""
+    for name in glob.glob("/sys/class/video4linux/v4l-subdev*/name"):
+        with open(name) as f:
+            if not f.read().startswith(SENSOR):
+                continue
+        try:
+            fd = os.open("/dev/" + name.split("/")[-2], os.O_RDONLY)
+            try:
+                control = bytearray(struct.pack("Ii", ROTATION, 0))
+                fcntl.ioctl(fd, G_CTRL, control)
+                return struct.unpack("Ii", control)[1]
+            finally:
+                os.close(fd)
+        except OSError:
+            return 0
+    return 0
+
+
+def camera_command():
+    # Fedora's 7.3.6 reports 180 through an ipu-bridge quirk for the DA16260 that is not upstream
+    # (Fedora bug 2563275): without it, the GPU turns the picture over
+    direction = "" if sensor_rotation() == 180 else " video-direction=180"
+    return (
+        # The colour sensor's ACPI name: the infrared one, LNK0, could be a camera to libcamera too
+        r"/usr/bin/gst-launch-1.0 -q -e libcamerasrc camera-name=\\_SB_.LNK1 ! "
+        "video/x-raw,format=RGBx,width=2560,height=1440 "
+        "! queue max-size-buffers=2 leaky=downstream "
+        f"! vapostproc{direction} ! video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! fdsink fd=1 sync=false"
+    ).split()
+
+
 # A new consumer makes its node go running, idle and running again
 STOP_DELAY_MS = 1500
 RETRY_S = 2
@@ -126,7 +158,7 @@ class Relay:
         if self.camera or self.sleeping or self.retry_timer:
             return
         print("camera on", flush=True)
-        self.camera = subprocess.Popen(CAMERA, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, bufsize=0)
+        self.camera = subprocess.Popen(camera_command(), stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, bufsize=0)
         fcntl.fcntl(self.camera.stdout, fcntl.F_SETPIPE_SZ, 1 << 20)
         self.reader = threading.Thread(target=self.read_frames, args=(self.camera,), daemon=True)
         self.reader.start()
