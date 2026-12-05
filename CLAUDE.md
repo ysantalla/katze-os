@@ -62,7 +62,7 @@ It also carries two fixes adapted from `onuralpszr/xps-fedora` (commit `98e8400`
 - **thermald:** a drop-in runs `thermald-wait.sh`, which waits up to 30 s for RAPL, coretemp and the `TCPU` zone, because thermald otherwise gives up on Panther Lake until the next boot.
 - **Power profiles:** four `katze-xps-*` tuned profiles call `platform-profile.sh`, which sets Dell's thermal mode (`dell-pc`) and Intel's SoC power slider separately, since the legacy `platform_profile` only offers what both share. `build.sh` points `/etc/tuned/ppd.conf` at them and turns off `sysfs_acpi_monitor`. The image has `tuned-ppd`, not power-profiles-daemon, so there is no `powerprofilesctl`.
 
-And the internal camera: `camera.py` (`katze-camera.service`, a user service) opens it through libcamera at 1440p, in a child process, since 1080p and less use a sensor mode that does not work and abort libcamera. It turns the picture over, scales it to 1080p and offers it as one PipeWire camera, on only while an application uses it and off before a suspend. `60-katze-camera.conf` takes libcamera and the raw IPU7 nodes out of WirePlumber, where the abort restarted the sound, and the browser launchers get `WebRtcPipeWireCamera`. It needs no kernel module and no closed Intel library, unlike xps-fedora and Omarchy.
+And the internal camera: `camera.py` (`katze-camera.service`, a user service) opens it through libcamera at 1440p, in a child process, since 1080p and less use a sensor mode that does not work and abort libcamera. It turns the picture over, scales it to 1080p, takes out some grain with the GPU's noise reduction (`denoise=32`) and offers it as one PipeWire camera, on only while an application uses it and off before a suspend. `60-katze-camera.conf` takes libcamera and the raw IPU7 nodes out of WirePlumber, where the abort restarted the sound, and the browser launchers get `WebRtcPipeWireCamera`. It needs no kernel module and no closed Intel library, unlike xps-fedora and Omarchy.
 
 And the infrared camera's driver, `hm1092`, out of tree and signed with the owner's module key (enrolled as a MOK on this machine), in `/usr/lib/modules/<kernel>/updates`. `katze-hm1092.conf` keeps it from loading by itself. The user can open that camera's nodes, and no udev rule may change it: libcamera drops the normal camera too when one node of the graph is denied. So the driver only starts the sensor for a process with CAP_SYS_RAWIO. `ir-camera` (C, compiled in a stage of the Containerfile) reads it for root: `katze-ir-camera.socket` gives 5 seconds of PGM frames with the lamp on, which the reader, its time limits and `ExecStopPost` turn off. It runs on the XPS through face unlock (`docs/status/xps16-da16260.md`).
 
@@ -474,10 +474,11 @@ Three so far: `audit-fixes` (#19), `audit-round-2` (#21), and a security review 
 
 **Secrets and agents (2026-11-08):** no new software for secrets; KWallet stays the Secret Service provider; AI agents run in an Incus container per project, with one Claude Code account each; one minimal `devbox` image for every project. Details in `docs/secrets-and-devbox.md`.
 
+**Camera for video calls (2026-12-05):** the internal one is enough, no USB webcam. In Google Meet on Chrome it looks grainy in a dim room on the laptop's screen and fine on a phone.
+
 **VRR on the XPS (2026-11-25):** wait for the kernel. The panel can do 20 to 120 Hz, tried for one boot with an edited EDID, but keeping that EDID would mean regenerating the initramfs in the machine image (about 240 MB more in every daily update) for a file that only fits this panel. `kernel-watch.yml` says when a kernel change could fix it. Details in `docs/xps16-checklist.md`, "VRR".
 
 **Pending:**
-- Whether the internal camera is good enough for video calls, or a USB webcam is. The owner found it fine in one Chrome call, with `camera.py` from a checkout; not yet from the image.
 - The open questions in `docs/secrets-and-devbox.md`, section 10: password manager, a FIDO2 key, IAM Identity Center, which projects keep their development credentials in Parameter Store, and cloned or mounted code in project containers.
 
 ---

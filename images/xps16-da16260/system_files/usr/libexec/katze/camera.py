@@ -5,7 +5,8 @@ libcamera aborts when it is asked for 1080p or less on this machine, because the
 1928x1088 mode does not work behind Intel's CVS chip. This process always asks for 1440p, which
 uses the sensor's full mode, and has the GPU scale it to 1080p. The sensor is mounted upside
 down: Fedora's 7.3.6 kernel says so, and libcamera turns the picture itself; with a kernel that
-does not, the GPU turns it. The camera is on only while an application uses it, in a process of
+does not, the GPU turns it. The GPU also takes out some of the grain, since libcamera's software
+processing has no noise reduction. The camera is on only while an application uses it, in a process of
 its own: libcamera 0.7.2 leaves two threads and a GPU buffer behind each time, and can abort.
 """
 
@@ -64,12 +65,14 @@ def camera_command():
     # Fedora's 7.3.6 reports 180 through an ipu-bridge quirk for the DA16260 that is not upstream
     # (Fedora bug 2563275): without it, the GPU turns the picture over
     direction = "" if sensor_rotation() == 180 else " video-direction=180"
+    # Noise reduction from 0 to 64: at 64 skin looked waxy, and 16 hardly changed anything
+    denoise = 32
     return (
         # The colour sensor's ACPI name: the infrared one, LNK0, could be a camera to libcamera too
         r"/usr/bin/gst-launch-1.0 -q -e libcamerasrc camera-name=\\_SB_.LNK1 ! "
         "video/x-raw,format=RGBx,width=2560,height=1440 "
         "! queue max-size-buffers=2 leaky=downstream "
-        f"! vapostproc{direction} ! video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! fdsink fd=1 sync=false"
+        f"! vapostproc denoise={denoise}{direction} ! video/x-raw,format=YUY2,width={WIDTH},height={HEIGHT} ! fdsink fd=1 sync=false"
     ).split()
 
 
