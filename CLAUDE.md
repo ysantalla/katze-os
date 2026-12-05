@@ -474,10 +474,11 @@ Three so far: `audit-fixes` (#19), `audit-round-2` (#21), and a security review 
 
 **Secrets and agents (2026-11-08):** no new software for secrets; KWallet stays the Secret Service provider; AI agents run in an Incus container per project, with one Claude Code account each; one minimal `devbox` image for every project. Details in `docs/secrets-and-devbox.md`.
 
+**Camera for video calls (2026-12-05):** the internal one is enough, no USB webcam. In Google Meet on Chrome it looks grainy in a dim room on the laptop's screen and fine on a phone.
+
 **VRR on the XPS (2026-11-25):** wait for the kernel. The panel can do 20 to 120 Hz, tried for one boot with an edited EDID, but keeping that EDID would mean regenerating the initramfs in the machine image (about 240 MB more in every daily update) for a file that only fits this panel. `kernel-watch.yml` says when a kernel change could fix it. Details in `docs/xps16-checklist.md`, "VRR".
 
 **Pending:**
-- Whether the internal camera is good enough for video calls, or a USB webcam is. The owner found it fine in one Chrome call, with `camera.py` from a checkout; not yet from the image.
 - The open questions in `docs/secrets-and-devbox.md`, section 10: password manager, a FIDO2 key, IAM Identity Center, which projects keep their development credentials in Parameter Store, and cloned or mounted code in project containers.
 
 ---
