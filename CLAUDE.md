@@ -481,6 +481,8 @@ Three so far: `audit-fixes` (#19), `audit-round-2` (#21), and a security review 
 
 **VRR on the XPS (2026-11-25):** wait for the kernel. The panel can do 20 to 120 Hz, tried for one boot with an edited EDID, but keeping that EDID would mean regenerating the initramfs in the machine image (about 240 MB more in every daily update) for a file that only fits this panel. `kernel-watch.yml` says when a kernel change could fix it. Details in `docs/xps16-checklist.md`, "VRR".
 
+**Update notice and pinned downloads (2026-12-09):** the update notice stays a normal notification, not a critical one, which would show through Do Not Disturb during a call; it is already in the history and comes back every day. `pins.yml` keeps opening an issue and no pull requests (#105, closed): that needs Actions allowed to create pull requests, write access to the code and a personal token for their checks, for four downloads that `mise run pin` moves and that are worth trying by hand.
+
 **Pending:**
 - The open questions in `docs/secrets-and-devbox.md`, section 10: password manager, a FIDO2 key, IAM Identity Center, which projects keep their development credentials in Parameter Store, and cloned or mounted code in project containers.
 
