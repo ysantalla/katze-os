@@ -47,7 +47,10 @@ pointer, the lines too faint.
   brand's, as close as possible, or for a KDE application the main colour of
   its own Breeze icon, or a colour chosen for it when that icon is dark or
   the application had none (every application of the image since
-  2026-12-08; Konsole, Yakuake and OBS are black, and a dark grey on the dark panel). What nobody listed takes `default`, Breeze's
+  2026-12-08; Konsole, Yakuake and OBS are black, and a dark grey on the dark
+  panel). An application that nobody listed takes one of the twelve colours of
+  `others`, picked by a hash of its icon's name, so the build and every login
+  agree on it. What is not an application (`[small]`) takes `default`, Breeze's
   charcoal (a lighter grey in the dark scheme, where the charcoal was too
   close to the panel), so that those with a colour stand out. The glyph is white: the
   text colour in the dark scheme, and cut out in the background colour in the
