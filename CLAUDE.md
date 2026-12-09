@@ -462,7 +462,7 @@ Three so far: `audit-fixes` (#19), `audit-round-2` (#21), and a security review 
 
 - **What was tested and what was not:** `docs/status/`, one file per subject (its `README.md` lists them). Read the subject's file before saying something works, and add to it when something is tested.
 - **The owner's plan for the XPS** (first day, encryption, swap, battery, voice dictation): `docs/xps16-plan.md`. Secure Boot, disk unlock with TPM and PIN, the screen timeouts and voice dictation are done; swap and battery are not.
-- **Checks to run on the XPS:** `docs/xps16-checklist.md`.
+- **Checks to run on the XPS:** `docs/xps16-checklist.md`. Its first section is what to do after the image of 2026-12-09: start there.
 - **VM viewers,** and how to test images on a machine running the image: `docs/vm-viewers.md`.
 
 ### Decisions by the owner
