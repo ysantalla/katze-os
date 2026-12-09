@@ -280,6 +280,12 @@ glyphs = [
 "org.vinegarhq.Vinegar" = "#e2231a"
 "brave-amhbndggdfmijhoidhgojjkjpkocaeki-Default" = "#4caf50" # NutriAI
 "folder" = "#3daee9"
+# The other three of System Settings' preview, which were the last grey shapes
+# there (the owner, 2026-12-08). Small, they are still the glyph alone ([small]).
+"exec" = "#27ae60"
+"document" = "#6c8cd5"
+"user-trash" = "#c9584c"
+"user-trash-full" = "#c9584c"
 
 [brand.dark]
 # On the dark panel the charcoal and the aubergine were too close to it.
