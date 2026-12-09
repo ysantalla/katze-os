@@ -194,6 +194,14 @@ glyphs = [
 # variant.
 [brand]
 "default" = "#31363b"             # Breeze's charcoal
+# An application that is not listed below takes one of these, chosen by its
+# icon's name, so the same one on every machine and at every login: a Flatpak
+# or a web app installed later is not a grey shape (the owner, 2026-12-08).
+# What is not an application ([small] plain) keeps "default".
+"others" = [
+  "#5b6ee1", "#27ae60", "#e05d44", "#3b7dd8", "#c94f7c", "#8f6fb8",
+  "#00a3b4", "#e08e2f", "#5d9c3a", "#a9744f", "#3d8fa8", "#d6455d",
+]
 # Brands
 "brave-line" = "#fb542b"          # Brave's orange
 "firefox" = "#e8303c"             # the red of Firefox's flame
@@ -216,7 +224,7 @@ glyphs = [
 # KDE: the main colour of the application's own Breeze icon. Those whose icon
 # is dark, and every other application of the image, have a colour chosen for
 # them at the end: with "default" they were grey shapes close to the panel's
-# colour (the owner, 2026-12-08). "default" is left for what nobody listed.
+# colour (the owner, 2026-12-08).
 "layout-grid-add-line" = "#1d99f3" # Discover's bag
 "dolphin-line" = "#3daee9"         # Dolphin's folder
 "kate" = "#2a8ae2"
