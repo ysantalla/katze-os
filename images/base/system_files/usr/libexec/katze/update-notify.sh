@@ -1,12 +1,17 @@
 #!/usr/bin/env bash
 # Tells the logged-in user that an update is ready. Runs as the user, never reboots by itself.
-# The notice closes by itself after LIFETIME, and when this script is stopped, so it never
-# holds katze-update-notify.service for days: katze-update-announce.service starts it again
-# for a newer version, and once a day while the update waits.
+# The notice leaves the screen by itself after ON_SCREEN and stays in Plasma's notification
+# history, where its button still works, because this script keeps waiting for it. So it is
+# also there for someone who has Do Not Disturb on, which hides the notice itself.
+# katze-update-announce.service restarts this for a newer version, and once a day while the
+# update waits: stopping it closes the notice, and the new one replaces it.
 set -euo pipefail
 
-# notify-send stops waiting after --expire-time, in milliseconds
-LIFETIME=$((4 * 60 * 60 * 1000))
+# How long Plasma keeps the notice on screen, in milliseconds
+ON_SCREEN=$((4 * 60 * 60 * 1000))
+
+BUS=org.freedesktop.Notifications
+OBJECT=/org/freedesktop/Notifications
 
 version=$(cat /run/katze/update-pending)
 # What it changes, when the build said so (update-state.sh)
@@ -14,24 +19,42 @@ changes=$(cat /run/katze/update-changes 2>/dev/null || true)
 body="Version $version will be applied on the next restart."
 [[ -n $changes ]] && body+=$'\n\n'"$changes"
 
-# Plasma keeps a notice whose notify-send has gone, with a button that does nothing,
+# Plasma keeps a notice whose sender has gone, with a button that does nothing,
 # so close it by its ID on the way out
-id_file=$(mktemp "${XDG_RUNTIME_DIR:-/tmp}/katze-update-notice.XXXXXX")
+id=
 close_notice() {
-  local id
-  id=$(cat "$id_file" 2>/dev/null || true)
-  rm -f "$id_file"
+  [[ -n ${MONITOR_PID:-} ]] && kill "$MONITOR_PID" 2>/dev/null
   [[ $id =~ ^[0-9]+$ ]] || return 0
-  busctl --user call org.freedesktop.Notifications /org/freedesktop/Notifications \
-    org.freedesktop.Notifications CloseNotification u "$id" >/dev/null 2>&1 || true
+  busctl --user call "$BUS" "$OBJECT" "$BUS" CloseNotification u "$id" >/dev/null 2>&1 || true
 }
 trap close_notice EXIT
 # Bash only runs the EXIT trap for a signal that has a trap of its own
 trap 'exit 0' TERM INT
 
-action=$(notify-send --app-name="System update" --icon=system-software-update \
-  --expire-time="$LIFETIME" --id-fd=3 --action=reboot="Restart now" \
-  "Update ready" "$body" 3>"$id_file")
+# Listen before the notice exists, so no answer is missed. notify-send is not used:
+# it stops waiting when the notice leaves the screen.
+coproc MONITOR { exec gdbus monitor --session --dest "$BUS" --object-path "$OBJECT"; }
+# Its first line says that it is listening
+IFS= read -r _ <&"${MONITOR[0]}"
+
+# Notify(app name, replaces, icon, summary, body, actions, hints, timeout) returns "u <id>"
+reply=$(busctl --user call "$BUS" "$OBJECT" "$BUS" Notify 'susssasa{sv}i' \
+  "System update" 0 system-software-update "Update ready" "$body" \
+  2 reboot "Restart now" 0 "$ON_SCREEN")
+id=${reply#u }
+
+# Wait for the button, or for the notice to be closed. The loop also ends when the
+# notification server goes away.
+action=
+while IFS= read -r line; do
+  case "$line" in
+    *".ActionInvoked (uint32 $id, 'reboot')") action=reboot; break ;;
+    # Reason 1, expired: Plasma says so a minute after the notice leaves the screen, and
+    # keeps it in the history. Leaving now would take it out of there (close_notice).
+    *".NotificationClosed (uint32 $id, uint32 1)") ;;
+    *".NotificationClosed (uint32 $id, "*) break ;;
+  esac
+done <&"${MONITOR[0]}"
 
 # Ask Plasma, so apps with unsaved work can object. Plain reboot only without Plasma.
 if [[ "$action" == reboot ]]; then
