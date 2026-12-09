@@ -30,7 +30,7 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 **Failed units on the XPS (2026-12-08), image `45.20261204`, none of them ours:**
 - `grub-boot-success.service` (user): `grub2-set-bootflag` cannot write under `/boot`, which is read-only. The image now masks its timer for every user; not built or booted yet.
-- `systemd-remount-fs.service`: `/etc/fstab`, written by Anaconda on this machine, has a line for `/` (btrfs, `ro`), and `/` is the composefs overlay, which refuses the remount ("No changes allowed in reconfigure"). Nothing else follows from it. The fix would be taking that line out of this machine's `/etc/fstab`, which the image cannot do and nobody has tried.
+- `systemd-remount-fs.service`: `/etc/fstab`, written by Anaconda on this machine, has a line for `/` (btrfs, `ro`), and `/` is the composefs overlay, which refuses the remount ("No changes allowed in reconfigure"). The image cannot change that file. The owner commented the line out on 2026-12-08 (a copy is in `/etc/fstab.bak`): after `systemctl daemon-reload` and a restart of the unit it is `active`, and `systemctl --failed` lists no system unit. Not rebooted since. `findmnt --verify` also reports `/home` listed before `/var`, as it was before: `/home` is a link to `/var/home`, systemd orders the two mounts itself, and that line was left alone.
 - `ibus-portal.service` (user): "Not connected to the ibus bus". Something asked for it over D-Bus on 2026-12-07 and IBus does not run in this Plasma session. Left alone.
 
 ## Not tested yet
