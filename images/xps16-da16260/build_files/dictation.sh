@@ -8,7 +8,10 @@ set -euxo pipefail
 VOXTYPE_VERSION=1.3.2
 VOXTYPE_SHA256=aff81e603e7f8b4308d0ecfda1443d266e334489bf01294865a7d7077e621167
 OPENVINO_VERSION=2026.5.0.0
-OPENVINO_SHA256=d7b79aeba40e0eb6a824ce24220a08fccaf1618ede96a676ed9bc7c61a31b8d1
+OPENVINO_SHA256=1c2e87919b5206625ad9d34230743ffd67cea48f0f1e1c46d8838b3a15bc6185
+# Intel keeps 2026.4.1.0 under 2026.4.1 and 2026.5.0.0 under 2026.5
+OPENVINO_DIR=${OPENVINO_VERSION%.*}
+OPENVINO_DIR=${OPENVINO_DIR%.0}
 
 work=$(mktemp -d)
 
@@ -19,7 +22,7 @@ echo "${VOXTYPE_SHA256}  $work/voxtype" | sha256sum -c -
 install -Dm0755 "$work/voxtype" /usr/bin/voxtype
 
 curl -fsSL --retry 3 -o "$work/openvino.tar.gz" \
-  "https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/${OPENVINO_VERSION%.*}/linux/openvino_genai_ubuntu24_${OPENVINO_VERSION}_x86_64.tar.gz"
+  "https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/${OPENVINO_DIR}/linux/openvino_genai_ubuntu24_${OPENVINO_VERSION}_x86_64.tar.gz"
 echo "${OPENVINO_SHA256}  $work/openvino.tar.gz" | sha256sum -c -
 mkdir "$work/sdk"
 tar -xzf "$work/openvino.tar.gz" -C "$work/sdk" --strip-components=1 --no-same-owner
