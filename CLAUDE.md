@@ -95,6 +95,7 @@ These are deliberate choices. Do not add them back without the owner asking:
 ├── cosign.pub                         public signing key (committed, copied into the base image)
 ├── tests/smoke.sh                     checks a built image from the inside, in CI before publishing
 ├── tests/check-pins.sh, check-kernel.sh  what pins.yml and kernel-watch.yml run
+├── tests/update-pin.sh                what mise run pin runs: a pinned download's new version and sha256
 ├── tests/xps16-vrr.sh                 on the XPS: one boot with VRR through an edited EDID (results in docs/status)
 ├── tests/theme-screenshots.sh         what mise run theme:screenshots runs in the test VM
 ├── docs/
@@ -276,6 +277,7 @@ gh workflow run build.yml           # build and publish main now, without waitin
 gh workflow run kernel-watch.yml    # look for kernel changes now (pins.yml likewise)
 tests/check-kernel.sh               # the same check, locally; nothing printed means nothing moved
 tests/check-pins.sh                 # pinned downloads with a newer release
+mise run pin starship               # move one to its latest release: version and sha256, nothing committed
 ```
 
 ### Add a package
@@ -332,7 +334,7 @@ For custom launch arguments, add a `.desktop` to `usr/share/katze/applications/`
 - **A pull request of documentation only** (`docs/` and the Markdown files at the root) builds no image: `lint` runs, and `base / build` reports as skipped, which satisfies the required check. A `README.md` under `images/` is shipped in the image, so it builds.
 - **On pull requests,** nothing is pushed and the `sign` job is skipped, so a change to that job is first exercised on `main`. The `base` job also builds `xps16-da16260` FROM its local base, so machine changes are validated. A new machine image has to replace that name or add its own step.
 - **`tests/smoke.sh`** runs inside each built image before it is pushed. Add a check there when you add something that must stay true.
-- **`pins.yml`** runs on Mondays: `tests/check-pins.sh` compares the versions pinned in `shell.sh` (Starship, Nerd Fonts) and `dictation.sh` (Voxtype, OpenVINO GenAI) with their latest releases, and the workflow keeps one issue open while any is behind. It changes no file.
+- **`pins.yml`** runs on Mondays: `tests/check-pins.sh` compares the versions pinned in `shell.sh` (Starship, Nerd Fonts) and `dictation.sh` (Voxtype, OpenVINO GenAI) with their latest releases, and the workflow keeps one issue open while any is behind. It changes no file: `mise run pin <name>` (`tests/update-pin.sh`) writes the new version and checksum on a checkout, one pull request each. The workflow does not open those pull requests itself, which would need the repository to let Actions create them and a token whose pull requests start `build.yml`.
 - **`kernel-watch.yml`** runs on Mondays: `tests/check-kernel.sh` looks for what the XPS waits on: VRR on its panel (the EDID parser reading DisplayID's Adaptive-Sync block, an EDID quirk for the LG panel, or a second Intel quirk for the DA16260, in Linux master and drm-tip), a `VIDEO_HM1092` driver in master or the media tree's `next`, Linux 7.4 in Fedora 45's updates, and Fedora bug 2563275 (the camera's rotation) leaving `NEW`. It opens one issue per subject the first time, with the steps to follow, never reopens one the owner closed, and changes no file. A new subject is a key in that script.
 - **`prune.yml`** runs on Mondays and deletes old builds from GHCR with `.github/scripts/prune-registry.py`: dated tags older than 30 days (the newest seven always stay), untagged manifests, and the signatures of what is gone. `latest`, `staging` and the Fedora tag are never touched, nor anything from the last two days. Started by hand it only lists, unless asked to delete.
 - **Actions are pinned by SHA** and Dependabot proposes updates. CI's cosign stays on 2.x (`cosign-release`, independent of the installer action's version), because enforcing machines were tested against its `.sig` format. `mise.toml`'s cosign 3.x is only for local key generation.

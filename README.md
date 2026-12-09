@@ -83,6 +83,7 @@ It is one person's setup, published so that it can be read and copied from, not 
 tests/
   smoke.sh                   checks each built image from the inside, before it is published
   check-pins.sh              what pins.yml runs
+  update-pin.sh              what mise run pin runs: a pinned download's new version and sha256
   check-kernel.sh            what kernel-watch.yml runs
   theme-screenshots.sh       what mise run theme:screenshots runs
   xps16-vrr.sh               on the XPS: one boot with VRR through an edited EDID, and its checks
