@@ -24,6 +24,11 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 **On the XPS (2026-12-01), from a checkout, not from the image:** the update notice stayed open from 2026-11-27, so `45.20261130`, staged on 2026-11-30, was never announced: `katze-update-notify.service` was still starting. With the new `update-notify.sh` and copies of the units under other names, watching a scratch file: the notice ends by itself after its lifetime (tried with 6 s), a newer version closes the open notice and shows its own, and so does starting the announce service by hand, as the daily timer does. Each notice left was closed on the session bus, and stopping the service ends with `Result=success`.
 
+**Failed units on the XPS (2026-12-08), image `45.20261204`, none of them ours:**
+- `grub-boot-success.service` (user): `grub2-set-bootflag` cannot write under `/boot`, which is read-only. The image now masks its timer for every user; not built or booted yet.
+- `systemd-remount-fs.service`: `/etc/fstab`, written by Anaconda on this machine, has a line for `/` (btrfs, `ro`), and `/` is the composefs overlay, which refuses the remount ("No changes allowed in reconfigure"). Nothing else follows from it. The fix would be taking that line out of this machine's `/etc/fstab`, which the image cannot do and nobody has tried.
+- `ibus-portal.service` (user): "Not connected to the ibus bus". Something asked for it over D-Bus on 2026-12-07 and IBus does not run in this Plasma session. Left alone.
+
 ## Not tested yet
 
 - The update notice's four hours and `katze-update-announce.timer` at 10:00, from a published image.
