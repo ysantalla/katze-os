@@ -45,7 +45,7 @@ X7 358H, from the research of 2026-11-21. Reviewed on 2026-11-26; the first sect
 - [ ] Retake the README's pictures with the new icons:
       `mise run theme:screenshots`, from the test VM on the new image.
 
-The first five were found done on 2026-12-09 (`status/xps16-da16260.md`). The
+The ticked ones were found done on 2026-12-09 (`status/xps16-da16260.md`). The
 image after pull request #107 compiles the dictation model once more at the
 first login, with a notice at the start and at the end:
 
