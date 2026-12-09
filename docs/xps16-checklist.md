@@ -13,15 +13,15 @@ X7 358H, from the research of 2026-11-21. Reviewed on 2026-11-26; the first sect
 `45.20261209` is the first image with the work of 2026-12-08 (pull request
 #103). The XPS had not restarted into it when this was written. In order:
 
-- [ ] Get the image and restart: `sudo bootc upgrade && systemctl reboot`, or
+- [x] Get the image and restart: `sudo bootc upgrade && systemctl reboot`, or
       wait for `katze-update.timer` and restart when the notice comes.
       `sudo bootc status` should then show `45.20261209` or later.
-- [ ] `systemctl --failed` and `systemctl --user --failed` show nothing of
+- [x] `systemctl --failed` and `systemctl --user --failed` show nothing of
       ours. `systemd-remount-fs.service` is active: its `/etc/fstab` line was
       commented out on 2026-12-08 and no restart has tried it
       (`/etc/fstab.bak` is the copy from before). The user's
       `grub-boot-success.timer` is masked and no longer fails at login.
-- [ ] Face unlock on the lock screen. The reader now takes its frames in
+- [x] Face unlock on the lock screen. The reader now takes its frames in
       buffers of its own, and that has only run by hand with `sudo`, never
       from `katze-ir-camera@.service`, whose sandbox has to let it open
       `/dev/dma_heap/system`. If the lock screen no longer answers to the
@@ -29,10 +29,10 @@ X7 358H, from the research of 2026-11-21. Reviewed on 2026-11-26; the first sect
       `journalctl -u 'katze-ir-camera@*' -u 'katze-face@*' -n 30`.
 - [ ] `tests/xps16-ir-buffers.py 9` during a face unlock, from the image:
       both `mmap` lines say `refused`.
-- [ ] Dictation with Meta+H (Voxtype 1.3.2, OpenVINO GenAI 2026.5). The first
+- [x] Dictation with Meta+H (Voxtype 1.3.2, OpenVINO GenAI 2026.5). The first
       one on the NPU waits about four minutes while the model is compiled
       again; after that, about as fast as before.
-- [ ] Remove the trial copies of the icons, which hide the image's:
+- [x] Remove the trial copies of the icons, which hide the image's:
       `rm -r ~/.local/share/icons/katze-mono ~/.local/share/icons/katze-mono-light`,
       then `systemctl --user restart plasma-plasmashell.service`. The panel,
       the launcher and System Settings' icon preview should look the same as
@@ -45,19 +45,16 @@ X7 358H, from the research of 2026-11-21. Reviewed on 2026-11-26; the first sect
 - [ ] Retake the README's pictures with the new icons:
       `mise run theme:screenshots`, from the test VM on the new image.
 
-For the owner to decide, none of it urgent:
+The first five were found done on 2026-12-09 (`status/xps16-da16260.md`). The
+image after pull request #107 compiles the dictation model once more at the
+first login, with a notice at the start and at the end:
 
-- Pull request #105, a draft: `pins.yml` opens a pull request for each pinned
-  download that is behind. It cannot run until the repository lets Actions
-  create pull requests (Settings, Actions, General, "Allow GitHub Actions to
-  create and approve pull requests"). With that on, try it with
-  `gh workflow run pins.yml --ref pins-open-prs` before merging.
-- Whether the update notice should be critical. As it is, Do Not Disturb
-  sends it straight to the history; a critical one shows through Do Not
-  Disturb and stays on the screen until it is closed.
-- Issue #91 (pinned downloads) has nothing left in it since #103, and
-  `pins.yml` closes it on its next Monday run.
-- Local branches `icon-look` and `scrcpy-icon` on the XPS were never merged.
+- [ ] That first login: "Preparing voice dictation", Meta+H answering that the
+      model is not ready, and "Voice dictation is ready" about four minutes
+      later. Nothing at the logins after it.
+
+Issue #91 (pinned downloads) has nothing left in it since #103, and `pins.yml`
+closes it on its next Monday run.
 
 ## Baseline
 
