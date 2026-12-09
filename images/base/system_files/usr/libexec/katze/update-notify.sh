@@ -34,23 +34,29 @@ trap 'exit 0' TERM INT
 # Listen before the notice exists, so no answer is missed. notify-send is not used:
 # it stops waiting when the notice leaves the screen.
 coproc MONITOR { exec gdbus monitor --session --dest "$BUS" --object-path "$OBJECT"; }
-# Its first line says that it is listening
-IFS= read -r _ <&"${MONITOR[0]}"
 
 # Notify(app name, replaces, icon, summary, body, actions, hints, timeout) returns "u <id>"
-reply=$(busctl --user call "$BUS" "$OBJECT" "$BUS" Notify 'susssasa{sv}i' \
-  "System update" 0 system-software-update "Update ready" "$body" \
-  2 reboot "Restart now" 0 "$ON_SCREEN")
-id=${reply#u }
+show_notice() {
+  local reply
+  reply=$(busctl --user call "$BUS" "$OBJECT" "$BUS" Notify 'susssasa{sv}i' \
+    "System update" 0 system-software-update "Update ready" "$body" \
+    2 reboot "Restart now" 0 "$ON_SCREEN") || return 0
+  id=${reply#u }
+}
 
 # Wait for the button, or for the notice to be closed. The loop also ends when the
-# notification server goes away.
+# monitor does.
 action=
 while IFS= read -r line; do
   case "$line" in
+    # The monitor says who has the name when it starts, and again after Plasma's shell
+    # restarts, which loses every notice and starts their IDs from 1: forget ours, so
+    # another application's notice is never taken for it, and show it again.
+    "The name $BUS does not have an owner") id= ;;
+    "The name $BUS is owned by "*) id=; show_notice ;;
     *".ActionInvoked (uint32 $id, 'reboot')") action=reboot; break ;;
-    # Reason 1, expired: Plasma says so a minute after the notice leaves the screen, and
-    # keeps it in the history. Leaving now would take it out of there (close_notice).
+    # Reason 1, expired: Plasma says so after the notice leaves the screen, and keeps
+    # it in the history. Leaving now would take it out of there (close_notice).
     *".NotificationClosed (uint32 $id, uint32 1)") ;;
     *".NotificationClosed (uint32 $id, "*) break ;;
   esac
