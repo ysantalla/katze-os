@@ -111,6 +111,13 @@
 "user-trash" = "user-trash"
 "user-trash-full" = "user-trash-full"
 
+# Below 32 px an application keeps its shape: as the glyph alone, the icon that
+# bounces next to the pointer while an application starts was too faint (the
+# owner, 2026-12-08). These are not applications and stay the glyph alone
+# there, among Breeze's line icons in Dolphin's side panel.
+[small]
+plain = ["exec", "folder", "document", "user-trash", "user-trash-full"]
+
 # Other
 
 # How the icons look, per variant. Try a change with

@@ -283,8 +283,10 @@ for look in dark:KatzeDark:katze-mono light:KatzeLight:katze-mono-light; do
     ok "$icons has $preview for System Settings' preview" test -s "/usr/share/icons/$icons/apps/scalable/$preview.svg"
     ok "$icons draws $preview without opacity" not grep -q ' opacity="' "/usr/share/icons/$icons/apps/scalable/$preview.svg"
   done
-  for small in user-trash utilities-terminal org.kde.dolphin; do
-    ok "$icons draws $small without the shape when small" grep -q 'ColorScheme-Text' "/usr/share/icons/$icons/apps/22/$small.svg"
+  # The canvas tells them apart: 22 units for the glyph alone, 64 for the shape
+  ok "$icons draws user-trash without the shape when small" grep -q 'viewBox="0 0 22 22"' "/usr/share/icons/$icons/apps/22/user-trash.svg"
+  for small in utilities-terminal org.kde.dolphin; do
+    ok "$icons keeps the shape of $small when small" grep -q 'viewBox="0 0 64 64"' "/usr/share/icons/$icons/apps/22/$small.svg"
   done
   ok "$icons declares its small icons" grep -q '^\[apps/22\]$' "/usr/share/icons/$icons/index.theme"
   for scale in 2 3; do
