@@ -44,6 +44,11 @@ The global themes, color schemes, Plasma style, Katze Mono icons, fonts and the 
 - Dolphin's side panel lists the root, `overlay` on `/` (composefs), under Devices, with a full usage bar. The XPS shows the same device in Solid.
 - Discover showed "Update Issue" while it was started over SSH: fwupd could not get authorization to refresh its metadata. Refreshing it as root first removed it.
 
+**Verified in the same VM after `bootc upgrade` to the published image (`base`, `45.20261209`, 2026-12-09):**
+- The upgrade from `45.20261128` and the restart worked, the user was logged in again, and `systemctl --failed` and `systemctl --user --failed` showed nothing: `grub-boot-success.service`, which had failed in the user's session on `45.20261128`, no longer does.
+- The panel and the launcher show the colours of 2026-12-08 in both themes: System Settings violet, KWrite orange, and Konsole dark grey in Katze Dark and black in Katze Light. The README pictures and the themes' previews were taken again with `mise run theme:screenshots`, and the icon sheet with the image's own `katze-mono.py --follow-accent --variant dark` and `light` `--sheet`, run in the VM.
+- Not looked at: the small icons below 32 px, the Trash and the run and document icons in System Settings' preview.
+
 ## Not tested yet
 
 - The `Katze` color scheme in Konsole and Yakuake, and the prompt's colors, by eye on an image. The owner saw them from copies in the home directory.
