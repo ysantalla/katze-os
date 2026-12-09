@@ -64,15 +64,10 @@ while read -r sum name; do
 done < "$dir/.files"
 rm -f "$dir/.files"
 
-echo "Compiling it, the first time only: about two and a half minutes for the NPU, seconds for the GPU"
-silence=$(mktemp --suffix=.wav)
-trap 'rm -f "$silence"' EXIT
-python3 -I -c '
-import sys, wave
-with wave.open(sys.argv[1], "wb") as w:
-    w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
-    w.writeframes(bytes(64000))' "$silence"
-LD_LIBRARY_PATH=/usr/lib/openvino-genai/runtime/lib/intel64 voxtype transcribe "$silence" > /dev/null
+# Compiled again even if nothing changed, with the dictation service out of the way
+systemctl --user stop katze-dictation.service
+rm -f "${XDG_CACHE_HOME:-$HOME/.cache}/voxtype/openvino/openvino-whisper-large-v3-turbo-int8-ov/katze-compiled-for"
+/usr/libexec/katze/dictation-model.sh
 
 systemctl --user restart katze-ydotoold.service katze-dictation.service
 echo "Ready. Meta+H starts dictating, and Meta+H again writes what you said."

@@ -46,5 +46,8 @@ install -m0644 -t /usr/share/licenses/openvino-genai "$work"/sdk/docs/licensing/
 
 rm -rf "$work"
 
+# dictation-model.sh compiles the user's model again when these change
+printf 'voxtype %s\nopenvino-genai %s\n' "$VOXTYPE_VERSION" "$OPENVINO_VERSION" > /usr/share/katze/dictation-versions
+
 # Nothing starts until the user has the model: see dictation-setup.sh
 systemctl --global enable katze-dictation.service katze-ydotoold.service
