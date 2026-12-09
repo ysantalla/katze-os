@@ -45,7 +45,9 @@ pointer, the lines too faint.
 - **The application's colour.** With `palette = "brand"` (both variants since
   2026-11-26) each shape takes its application's colour from `[brand]`: its
   brand's, as close as possible, or for a KDE application the main colour of
-  its own Breeze icon. Every other application takes `default`, Breeze's
+  its own Breeze icon, or a colour chosen for it when that icon is dark or
+  the application had none (every application of the image since
+  2026-12-08; Konsole, Yakuake and OBS are black). What nobody listed takes `default`, Breeze's
   charcoal (a lighter grey in the dark scheme, where the charcoal was too
   close to the panel), so that those with a colour stand out. The glyph is white: the
   text colour in the dark scheme, and cut out in the background colour in the

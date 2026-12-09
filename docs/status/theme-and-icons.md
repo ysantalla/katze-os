@@ -53,3 +53,5 @@ The global themes, color schemes, Plasma style, Katze Mono icons, fonts and the 
 - Katze Light as a whole desktop, and switching at night, on an image. The owner saw on 2026-11-24, in the test VM, that the Dark Mode switch names Katze; the icon theme's light variant was seen in System Settings.
 - Icons for Flatpaks that finish installing after the first login: `katze-icons.service` only runs at login.
 - Zed's taskbar icon was missing once in a VM and later appeared, cause unknown.
+
+**Seen by the owner on the XPS (2026-12-08), from a copy in the home directory drawn from a checkout:** a colour for every application of the image instead of the grey `default`, on the panel and in the launcher of Katze Dark. He chose it from a strip of three looks (as it was, a lighter grey, a colour each), then asked for Konsole in black and a colour for the system applications that were still grey. The colours were picked for variety, not from each icon, and he has not gone through them one by one. The lighter grey of `[brand.dark]` (`#7b8794`) came with it and he has not judged it apart. Katze Light was only drawn to a picture, not seen in a session, and no image was built.
