@@ -42,7 +42,7 @@ X7 358H, from the research of 2026-11-21. Reviewed on 2026-11-26; the first sect
 - [ ] The update notice's "Restart now" button, pressed from Plasma's
       notification history. Nobody has pressed it in any test; the next real
       notice is the chance. It restarts the machine.
-- [ ] Retake the README's pictures with the new icons:
+- [x] Retake the README's pictures with the new icons:
       `mise run theme:screenshots`, from the test VM on the new image.
 
 The ticked ones were found done on 2026-12-09 (`status/xps16-da16260.md`). The
