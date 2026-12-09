@@ -28,6 +28,11 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 **On the XPS the same day, from a checkout, with copies of the new `update-notify.sh` as transient user units (6 s on screen, a button that writes a file):** Plasma sends `NotificationClosed` with reason 1 after the notice leaves the screen (9 s and 66 s after it was sent, in different runs) and keeps the entry: closing it by hand afterwards still gave a reason 3. The script now ignores reason 1, and its service was still active after it. Stopping the service closes the notice and ends with `Result=success`, with no `gdbus monitor` left. A copy that was waiting when `plasma-plasmashell.service` restarted went on waiting for a notice that was gone, and Plasma numbers notices from 1 again, so the script now forgets its notice when the notification server leaves the bus and shows it again when it is back: seen with a test copy, whose ID went from 2 to 1.
 
+**Failed units on the XPS (2026-12-08), image `45.20261204`, none of them ours:**
+- `grub-boot-success.service` (user): `grub2-set-bootflag` cannot write under `/boot`, which is read-only. The image now masks its timer for every user; not built or booted yet.
+- `systemd-remount-fs.service`: `/etc/fstab`, written by Anaconda on this machine, has a line for `/` (btrfs, `ro`), and `/` is the composefs overlay, which refuses the remount ("No changes allowed in reconfigure"). Nothing else follows from it. The fix would be taking that line out of this machine's `/etc/fstab`, which the image cannot do and nobody has tried.
+- `ibus-portal.service` (user): "Not connected to the ibus bus". Something asked for it over D-Bus on 2026-12-07 and IBus does not run in this Plasma session. Left alone.
+
 ## Not tested yet
 
 - The update notice's **Restart now** button, from the new script: neither on screen nor from the history after the notice expired, where Plasma may not offer it any more. Nobody pressed it in the tests of 2026-12-08.

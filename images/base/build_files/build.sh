@@ -45,6 +45,11 @@ chmod 0755 /usr/libexec/katze/*.sh
 systemctl disable rpm-ostreed-automatic.timer 2>/dev/null || true
 systemctl disable uupd.timer 2>/dev/null || true
 
+# Fedora's grub-boot-success.timer runs grub2-set-bootflag two minutes into every session,
+# which writes under /boot: read-only on a bootc system, so its service failed on each login.
+# Nothing here reads that flag.
+systemctl --global mask grub-boot-success.timer
+
 # Firewall: unknown networks get the strict zone; trusted ones are set to FedoraWorkstation by hand
 sed -i 's/^DefaultZone=.*/DefaultZone=katze-laptop/' /etc/firewalld/firewalld.conf
 grep -qx 'DefaultZone=katze-laptop' /etc/firewalld/firewalld.conf

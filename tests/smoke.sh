@@ -218,6 +218,7 @@ done
 for unit in bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer uupd.timer; do
   ok "not enabled $unit" not enabled "$unit"
 done
+ok "grub-boot-success.timer is masked for users, since /boot is read-only" test "$(readlink /etc/systemd/user/grub-boot-success.timer)" = /dev/null
 for unit in katze-update-notify.service katze-update-notify.path katze-update-announce.timer katze-desktop-entries.service katze-image-age.timer katze-icons.service podman.socket; do
   ok "user enabled $unit" user_enabled "$unit"
 done
