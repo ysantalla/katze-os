@@ -27,7 +27,7 @@ X7 358H, from the research of 2026-11-21. Reviewed on 2026-11-26; the first sect
       `/dev/dma_heap/system`. If the lock screen no longer answers to the
       face, the password still works:
       `journalctl -u 'katze-ir-camera@*' -u 'katze-face@*' -n 30`.
-- [ ] `tests/xps16-ir-buffers.py 9` during a face unlock, from the image:
+- [x] `tests/xps16-ir-buffers.py 9` during a face unlock, from the image:
       both `mmap` lines say `refused`.
 - [x] Dictation with Meta+H (Voxtype 1.3.2, OpenVINO GenAI 2026.5). The first
       one on the NPU waits about four minutes while the model is compiled
@@ -186,9 +186,10 @@ Works on the lock screen from the published image, also right after a suspend
 - [ ] A user with no face registered sees nothing new.
 - [ ] The active-session check on the machine: another account, or a session
       that is not at the screen, gets "no" at once.
-- [ ] From the security review: whether another process can write into the
-      IPU7 capture buffers while `ir-camera` reads them (`mmap` the node as the
-      user while the reader streams; if it works, copy each frame first).
+- [x] From the security review: whether another process can write into the
+      IPU7 capture buffers while `ir-camera` reads them. It could (2026-12-08);
+      with the reader's own buffers both `mmap` calls are refused, from the
+      image (2026-12-09).
 
 The references it was weighed against:
 
