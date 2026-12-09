@@ -4,8 +4,8 @@
 # checksum, read from there), and fetches its two models, pinned by commit and sha256. Output in /out.
 set -euxo pipefail
 
-eval "$(grep -E '^OPENVINO_(VERSION|SHA256)=' /ctx/dictation.sh)"
-: "${OPENVINO_VERSION:?}" "${OPENVINO_SHA256:?}"
+eval "$(grep -E '^OPENVINO_(VERSION|SHA256|DIR)=' /ctx/dictation.sh)"
+: "${OPENVINO_VERSION:?}" "${OPENVINO_SHA256:?}" "${OPENVINO_DIR:?}"
 
 # opencv_zoo: YuNet (MIT) finds the face, SFace (Apache 2.0) describes it
 ZOO=https://github.com/opencv/opencv_zoo/raw/eb9f4f2d4b79b58e5513b5d25d5f0243a8357bf4/models
@@ -26,7 +26,7 @@ fetch "$ZOO/face_detection_yunet/LICENSE" "$YUNET_LICENSE_SHA256" /out/licenses/
 fetch "$ZOO/face_recognition_sface/face_recognition_sface_2021dec.onnx" "$SFACE_SHA256" /out/models/sface.onnx
 fetch "$ZOO/face_recognition_sface/LICENSE" "$SFACE_LICENSE_SHA256" /out/licenses/sface-LICENSE
 
-fetch "https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/${OPENVINO_VERSION%.*}/linux/openvino_genai_ubuntu24_${OPENVINO_VERSION}_x86_64.tar.gz" \
+fetch "https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/${OPENVINO_DIR}/linux/openvino_genai_ubuntu24_${OPENVINO_VERSION}_x86_64.tar.gz" \
   "$OPENVINO_SHA256" "$work/openvino.tar.gz"
 mkdir "$work/sdk"
 tar -xzf "$work/openvino.tar.gz" -C "$work/sdk" --strip-components=1 --no-same-owner

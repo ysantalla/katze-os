@@ -22,6 +22,7 @@ Glyph sources, in order:
 from __future__ import annotations
 
 import argparse
+import hashlib
 import configparser
 import math
 import os
@@ -179,12 +180,19 @@ def find_glyph(app: App, roots: list[Path], own: Path, aliases: dict[str, str],
 
 def brand_colour(app: App, glyph: Glyph) -> str | None:
     """The application's colour from [brand], by its Icon= value or its glyph's
-    name, for the variant being drawn first; else "default"."""
+    name, for the variant being drawn first. An application nobody listed takes
+    one of "others", always the same one for its name; what is not an
+    application takes "default"."""
     name = glyph.path.stem.removesuffix("-symbolic") if glyph.path else ""
     for table in (BRAND.get(VARIANT, {}), BRAND):
         hit = table.get(app.icon) or table.get(name)
         if isinstance(hit, str):
             return hit
+    others = BRAND.get("others")
+    if isinstance(others, list) and others and app.icon not in NOT_APPLICATIONS:
+        # Not hash(): Python changes it on every run, and the build and each login must agree
+        pick = int.from_bytes(hashlib.sha256(app.icon.encode()).digest()[:4], "big")
+        return str(others[pick % len(others)])
     default = BRAND.get(VARIANT, {}).get("default") or BRAND.get("default")
     return default if isinstance(default, str) else None
 
@@ -519,6 +527,7 @@ LOOK = {"tint": TINT, "edge": EDGE, "shade": SHADE, "line": LINE_SCALE, "grey": 
 # with each application's colour from [brand] in aliases.toml.
 PALETTE = {"dark": "accent", "light": "accent"}
 BRAND: dict = {}    # [brand] of aliases.toml
+NOT_APPLICATIONS: set[str] = set()  # [small] plain of aliases.toml: these keep "default"
 VARIANT = "dark"    # the variant being drawn, which PALETTE and [brand.<variant>] depend on
 
 
@@ -952,7 +961,14 @@ def write_theme(output: Path, rows: list[tuple[App, Glyph]], args, roots: list[P
             print(f"warning: no icon for {app.name}: {error}", file=sys.stderr)
             continue
         written.add(app.icon)
-        (plain / f"{app.icon}.svg").write_text(svg_document(small_body(glyph), SMALL, SMALL), encoding="utf-8")
+        # Below 32 px an application keeps its shape, so that it can be told apart next
+        # to the pointer while it starts; what is not an application is the glyph alone
+        # there, among Breeze's line icons.
+        if app.icon in args.small_plain:
+            small_copy = svg_document(small_body(glyph), SMALL, SMALL)
+        else:
+            small_copy = svg_document(body, CANVAS, CANVAS)
+        (plain / f"{app.icon}.svg").write_text(small_copy, encoding="utf-8")
     # Remove icons of applications that are gone, so reruns do not pile up.
     for old in [*icons.glob("*.svg"), *small.glob("*.svg")]:
         if old.stem.removesuffix("-symbolic") not in written:
@@ -1037,6 +1053,7 @@ def main() -> int:
     skip: set[str] = set()
     outlined: set[str] = set()
     scales: dict[str, float] = {}
+    args.small_plain = set()  # [small] of aliases.toml: icons that are the glyph alone below 32 px
     if args.aliases.is_file():
         with args.aliases.open("rb") as f:
             table = tomllib.load(f)
@@ -1044,6 +1061,8 @@ def main() -> int:
         skip = set(table.get("skip", {}).get("icons", []))
         outlined = set(table.get("outline", {}).get("glyphs", []))
         scales = table.get("scale", {})
+        args.small_plain = set(table.get("small", {}).get("plain", []))
+        NOT_APPLICATIONS.update(args.small_plain)
         BRAND.update(table.get("brand", {}))
         for variant, values in table.get("look", {}).items():
             for key, value in values.items():

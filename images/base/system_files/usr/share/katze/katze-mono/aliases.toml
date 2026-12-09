@@ -111,6 +111,13 @@
 "user-trash" = "user-trash"
 "user-trash-full" = "user-trash-full"
 
+# Below 32 px an application keeps its shape: as the glyph alone, the icon that
+# bounces next to the pointer while an application starts was too faint (the
+# owner, 2026-12-08). These are not applications and stay the glyph alone
+# there, among Breeze's line icons in Dolphin's side panel.
+[small]
+plain = ["exec", "folder", "document", "user-trash", "user-trash-full"]
+
 # Other
 
 # How the icons look, per variant. Try a change with
@@ -187,6 +194,14 @@ glyphs = [
 # variant.
 [brand]
 "default" = "#31363b"             # Breeze's charcoal
+# An application that is not listed below takes one of these, chosen by its
+# icon's name, so the same one on every machine and at every login: a Flatpak
+# or a web app installed later is not a grey shape (the owner, 2026-12-08).
+# What is not an application ([small] plain) keeps "default".
+"others" = [
+  "#5b6ee1", "#27ae60", "#e05d44", "#3b7dd8", "#c94f7c", "#8f6fb8",
+  "#00a3b4", "#e08e2f", "#5d9c3a", "#a9744f", "#3d8fa8", "#d6455d",
+]
 # Brands
 "brave-line" = "#fb542b"          # Brave's orange
 "firefox" = "#e8303c"             # the red of Firefox's flame
@@ -207,8 +222,9 @@ glyphs = [
 "androidstudio" = "#3ddc84"
 "cast-line" = "#4a86cf"           # GNOME Network Displays
 # KDE: the main colour of the application's own Breeze icon. Those whose icon
-# is dark (System Settings, Konsole, Yakuake, Haruna, KCalc, KDE Connect) are
-# not listed: they take "default", the same charcoal.
+# is dark, and every other application of the image, have a colour chosen for
+# them at the end: with "default" they were grey shapes close to the panel's
+# colour (the owner, 2026-12-08).
 "layout-grid-add-line" = "#1d99f3" # Discover's bag
 "dolphin-line" = "#3daee9"         # Dolphin's folder
 "kate" = "#2a8ae2"
@@ -219,8 +235,63 @@ glyphs = [
 "package" = "#7f8c8d"              # Ark
 "chart-donut-line" = "#2ab27b"     # Filelight's ring
 "cpu-line" = "#8e44ad"             # nvtop
+"preferences-system" = "#5b6ee1"   # System Settings
+"utilities-terminal" = "#16181b"   # Konsole: a terminal is black
+"yakuake" = "#16181b"
+"com.obsproject.Studio" = "#16181b" # OBS's own mark is black too
+"kwrite" = "#e69a17"
+"haruna" = "#d6455d"
+"accessories-calculator" = "#7cb342" # KCalc
+"kdeconnect" = "#2980b9"
+# System
+"utilities-system-monitor" = "#27ae60"
+"htop" = "#5d9c3a"
+"hwinfo" = "#3b7dd8"               # Info Center
+"partitionmanager" = "#c94f7c"
+"firewall-config" = "#e05d44"
+"kwalletmanager" = "#a9744f"       # leather
+"org.kde.kjournaldbrowser" = "#3d8fa8"
+"kmenuedit" = "#8f6fb8"
+"tools-report-bug" = "#da4453"
+"debug-run" = "#b8693d"            # KDebugSettings
+"org.kde.isoimagewriter" = "#6c8cd5"
+"krfb" = "#178f79"
+"start-here-kde-plasma" = "#34aae8" # Welcome Center, in Katze's blue
+"help-browser" = "#00a3b4"
+# Utilities and the rest
+"accessories-character-map" = "#7e57c2"
+"preferences-desktop-emoticons" = "#ef8e2c"
+"kfind" = "#5aa0d8"
+"skanpage" = "#3f9bbf"
+"org.kde.qrca" = "#455a9c"
+"im-chooser" = "#5c8fbf"
+"input-remapper" = "#5c8fbf"
+"gwenview" = "#b5524d"
+"kolourpaint" = "#ef6c3a"
+"kamoso" = "#2bb3a3"
+"dragonplayer" = "#3f8fd6"
+"elisa" = "#c2569e"
+"kontact" = "#2c88d9"
+"kontact-import-wizard" = "#2c88d9"
+"kaddressbook" = "#e08e2f"
+"ktnef" = "#c9a227"
+"sieveeditor" = "#4a9d8f"
+"io.dbeaver.DBeaverCommunity" = "#7b5a44"
+"org.vinegarhq.Vinegar" = "#e2231a"
+"brave-amhbndggdfmijhoidhgojjkjpkocaeki-Default" = "#4caf50" # NutriAI
+"folder" = "#3daee9"
+# The other three of System Settings' preview, which were the last grey shapes
+# there (the owner, 2026-12-08). Small, they are still the glyph alone ([small]).
+"exec" = "#27ae60"
+"document" = "#6c8cd5"
+"user-trash" = "#c9584c"
+"user-trash-full" = "#c9584c"
 
 [brand.dark]
 # On the dark panel the charcoal and the aubergine were too close to it.
-"default" = "#56606c"
+"default" = "#7b8794"
 "slack-line" = "#7c3085"
+# Black was the panel's own colour (the owner, 2026-12-08): a dark grey there.
+"utilities-terminal" = "#3b414a"
+"yakuake" = "#3b414a"
+"com.obsproject.Studio" = "#3b414a"

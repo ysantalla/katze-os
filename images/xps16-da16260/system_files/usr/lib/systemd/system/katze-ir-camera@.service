@@ -24,6 +24,8 @@ NoNewPrivileges=yes
 DevicePolicy=closed
 DeviceAllow=char-media rw
 DeviceAllow=char-video4linux rw
+# The frames' memory: buffers of the reader's own, which no other program can map
+DeviceAllow=/dev/dma_heap/system r
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes

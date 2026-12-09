@@ -218,6 +218,7 @@ done
 for unit in bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer uupd.timer; do
   ok "not enabled $unit" not enabled "$unit"
 done
+ok "grub-boot-success.timer is masked for users, since /boot is read-only" test "$(readlink /etc/systemd/user/grub-boot-success.timer)" = /dev/null
 for unit in katze-update-notify.service katze-update-notify.path katze-update-announce.timer katze-desktop-entries.service katze-image-age.timer katze-icons.service podman.socket; do
   ok "user enabled $unit" user_enabled "$unit"
 done
@@ -283,8 +284,10 @@ for look in dark:KatzeDark:katze-mono light:KatzeLight:katze-mono-light; do
     ok "$icons has $preview for System Settings' preview" test -s "/usr/share/icons/$icons/apps/scalable/$preview.svg"
     ok "$icons draws $preview without opacity" not grep -q ' opacity="' "/usr/share/icons/$icons/apps/scalable/$preview.svg"
   done
-  for small in user-trash utilities-terminal org.kde.dolphin; do
-    ok "$icons draws $small without the shape when small" grep -q 'ColorScheme-Text' "/usr/share/icons/$icons/apps/22/$small.svg"
+  # The canvas tells them apart: 22 units for the glyph alone, 64 for the shape
+  ok "$icons draws user-trash without the shape when small" grep -q 'viewBox="0 0 22 22"' "/usr/share/icons/$icons/apps/22/user-trash.svg"
+  for small in utilities-terminal org.kde.dolphin; do
+    ok "$icons keeps the shape of $small when small" grep -q 'viewBox="0 0 64 64"' "/usr/share/icons/$icons/apps/22/$small.svg"
   done
   ok "$icons declares its small icons" grep -q '^\[apps/22\]$' "/usr/share/icons/$icons/index.theme"
   for scale in 2 3; do
@@ -352,7 +355,8 @@ ok "Dark Mode switches to Katze Dark" kde_default kdeglobals KDE DefaultDarkLook
 ok "Dark Mode switches back to Katze Light" kde_default kdeglobals KDE DefaultLightLookAndFeel katze-light
 ok "Slack launcher forwards links" all_exec_have /usr/share/katze/applications/com.slack.Slack.desktop "--file-forwarding com.slack.Slack"
 ok "update notification restarts through Plasma" grep -q 'org.kde.Shutdown' /usr/libexec/katze/update-notify.sh
-ok "update notification closes by itself" grep -q 'expire-time="[$]LIFETIME"' /usr/libexec/katze/update-notify.sh
+ok "update notification leaves the screen by itself" grep -q '"Restart now" 0 "[$]ON_SCREEN"' /usr/libexec/katze/update-notify.sh
+ok "update notification waits without notify-send, so it stays in the history" sh -c '! grep -q "^[^#]*notify-send" /usr/libexec/katze/update-notify.sh'
 ok "a newer update replaces an open notification" grep -qx 'Unit=katze-update-announce.service' /usr/lib/systemd/user/katze-update-notify.path
 ok "no sub-pixel text in fontconfig" not test -e /etc/fonts/conf.d/10-sub-pixel-rgb-for-kde.conf
 ok "Calibri documents use Carlito" font_for Calibri Carlito

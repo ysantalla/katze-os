@@ -231,6 +231,10 @@ fi
 echo "Screen: sudo incus console $name --type=vga"
 '''
 
+[tasks.pin]
+description = "Move a pinned download (starship, nerd-fonts, voxtype, openvino, or --all) to its latest release: new version and sha256 in its script, nothing committed"
+run = "tests/update-pin.sh"
+
 [tasks.power]
 description = "Power profile, RAPL limits and turbostat on THIS machine, idle and optionally under load, saved under output/power/"
 usage = 'flag "--load <seconds>" help="Also load every CPU this long. Plug in AC first" default="0"'

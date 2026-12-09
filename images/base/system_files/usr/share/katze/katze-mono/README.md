@@ -45,7 +45,12 @@ pointer, the lines too faint.
 - **The application's colour.** With `palette = "brand"` (both variants since
   2026-11-26) each shape takes its application's colour from `[brand]`: its
   brand's, as close as possible, or for a KDE application the main colour of
-  its own Breeze icon. Every other application takes `default`, Breeze's
+  its own Breeze icon, or a colour chosen for it when that icon is dark or
+  the application had none (every application of the image since
+  2026-12-08; Konsole, Yakuake and OBS are black, and a dark grey on the dark
+  panel). An application that nobody listed takes one of the twelve colours of
+  `others`, picked by a hash of its icon's name, so the build and every login
+  agree on it. What is not an application (`[small]`) takes `default`, Breeze's
   charcoal (a lighter grey in the dark scheme, where the charcoal was too
   close to the panel), so that those with a colour stand out. The glyph is white: the
   text colour in the dark scheme, and cut out in the background colour in the
@@ -104,9 +109,13 @@ size corrections and `[skip]` leaves an application with its original icon.
   `aliases.toml` names them on purpose. That page draws an SVG element that has
   `opacity` in the wrong place and size, so the script uses `fill-opacity` and
   `stroke-opacity` wherever they give the same picture (`faint_layer`).
-- Every icon is written a second time in `apps/22`, for sizes below 32 px, as
-  the glyph alone in the text colour. At that size it sits among Breeze's line
-  icons, in a menu, in Dolphin's side panel or in a title bar, and the shape
+- Every icon is written a second time in `apps/22`, for sizes below 32 px.
+  An application keeps its shape there (since 2026-12-08): as the glyph alone
+  in the text colour, the icon that bounces next to the pointer while an
+  application starts was too faint for the owner, and that icon is the same
+  one a menu or a title bar asks for. The icons under `[small]` in
+  `aliases.toml`, which are not applications, are still the glyph alone: the
+  Trash sits among Breeze's line icons in Dolphin's side panel, and the shape
   was a blot there. Its lines are one unit wide in that 22, like Breeze's.
 - On a screen scaled 1.5 or 2, Plasma looks for a 22 px icon first in the
   directories declared for that scale, and if there is none it asks for a

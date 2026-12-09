@@ -24,9 +24,21 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 **On the XPS (2026-12-01), from a checkout, not from the image:** the update notice stayed open from 2026-11-27, so `45.20261130`, staged on 2026-11-30, was never announced: `katze-update-notify.service` was still starting. With the new `update-notify.sh` and copies of the units under other names, watching a scratch file: the notice ends by itself after its lifetime (tried with 6 s), a newer version closes the open notice and shows its own, and so does starting the announce service by hand, as the daily timer does. Each notice left was closed on the session bus, and stopping the service ends with `Result=success`.
 
+**On the XPS (2026-12-08), on the published image `45.20261204`:** `katze-update.timer` staged `45.20261207` and `45.20261208` by itself, and `katze-update-announce.timer` showed the notice at 10:00 on each day an update waited. The owner had seen none of them: Do Not Disturb was on, so no notice came on screen, and the script closed each one after its four hours, which also took it out of the history. With Do Not Disturb on, the notice of `45.20261208` was in the history with its **Restart now** button while its service ran (the owner's screenshot).
+
+**On the XPS the same day, from a checkout, with copies of the new `update-notify.sh` as transient user units (6 s on screen, a button that writes a file):** Plasma sends `NotificationClosed` with reason 1 after the notice leaves the screen (9 s and 66 s after it was sent, in different runs) and keeps the entry: closing it by hand afterwards still gave a reason 3. The script now ignores reason 1, and its service was still active after it. Stopping the service closes the notice and ends with `Result=success`, with no `gdbus monitor` left. A copy that was waiting when `plasma-plasmashell.service` restarted went on waiting for a notice that was gone, and Plasma numbers notices from 1 again, so the script now forgets its notice when the notification server leaves the bus and shows it again when it is back: seen with a test copy, whose ID went from 2 to 1.
+
+**Failed units on the XPS (2026-12-08), image `45.20261204`, none of them ours:**
+- `grub-boot-success.service` (user): `grub2-set-bootflag` cannot write under `/boot`, which is read-only. The image now masks its timer for every user; not built or booted yet.
+- `systemd-remount-fs.service`: `/etc/fstab`, written by Anaconda on this machine, has a line for `/` (btrfs, `ro`), and `/` is the composefs overlay, which refuses the remount ("No changes allowed in reconfigure"). The image cannot change that file. The owner commented the line out on 2026-12-08 (a copy is in `/etc/fstab.bak`): after `systemctl daemon-reload` and a restart of the unit it is `active`, and `systemctl --failed` lists no system unit. Not rebooted since. `findmnt --verify` also reports `/home` listed before `/var`, as it was before: `/home` is a link to `/var/home`, systemd orders the two mounts itself, and that line was left alone.
+- `ibus-portal.service` (user): "Not connected to the ibus bus". Something asked for it over D-Bus on 2026-12-07 and IBus does not run in this Plasma session. Left alone.
+
 ## Not tested yet
 
-- The update notice's four hours and `katze-update-announce.timer` at 10:00, from a published image.
+- The update notice's **Restart now** button, from the new script: neither on screen nor from the history after the notice expired, where Plasma may not offer it any more. Nobody pressed it in the tests of 2026-12-08.
+- The new update notice with Do Not Disturb off, and from a published image.
+- The new script right after Plasma's shell restarts, with a real four hours: a test copy with 6 s showed its notice again, as it should, and Plasma closed that one for good (reason 3) eight seconds later.
+- What ends the new script when the whole notification history is cleared: a test copy ended then, and its log has no signal for its own notice.
 
 - The change list in the update notification (`update-changes.sh`): it needs two published images that both carry `/usr/share/katze/changelog`.
 - `pins.yml` and `prune.yml` on GitHub: opening the issue, and deleting versions, which may need the package to give this repository the Admin role.

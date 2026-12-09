@@ -3,11 +3,17 @@
 //
 // The IPU7 driver writes past the CPU cache and never flushes it, so a frame can show old cache lines.
 // This drops them before each buffer is queued and after each frame arrives.
+//
+// The frames arrive in memory of this program's own (dma-bufs from the system heap). With the node's
+// own buffers, any program of the user's could map them through the node while this one streamed,
+// see the picture and write into it (tests/xps16-ir-buffers.py, 2026-12-08).
 #include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <immintrin.h>
+#include <linux/dma-buf.h>
+#include <linux/dma-heap.h>
 #include <linux/media-bus-format.h>
 #include <linux/media.h>
 #include <linux/v4l2-subdev.h>
@@ -24,6 +30,7 @@
 #include <time.h>
 #include <unistd.h>
 
+#define HEAP "/dev/dma_heap/system"
 #define LAMP "/sys/class/leds/HIMX1092_00::ir_flood_led/brightness"
 #define SENSOR "hm1092 "
 #define CODE MEDIA_BUS_FMT_SGRBG10_1X10 // a mono sensor: the IPU7 driver has no mono format
@@ -71,6 +78,20 @@ static void drop_cache(const char *p, size_t n)
 	for (size_t i = 0; i < n; i += 64)
 		_mm_clflush(p + i);
 	_mm_mfence();
+}
+
+// A buffer nobody else has a way to: its file descriptor is ours alone
+static int heap_buffer(int heap, size_t size)
+{
+	struct dma_heap_allocation_data request = { .len = size, .fd_flags = O_RDWR | O_CLOEXEC };
+	return ioctl(heap, DMA_HEAP_IOCTL_ALLOC, &request) ? -1 : (int)request.fd;
+}
+
+// The kernel's own way to say that the CPU is about to read, beside drop_cache()
+static void reading(int fd, int begin)
+{
+	struct dma_buf_sync sync = { .flags = (begin ? DMA_BUF_SYNC_START : DMA_BUF_SYNC_END) | DMA_BUF_SYNC_READ };
+	ioctl(fd, DMA_BUF_IOCTL_SYNC, &sync);
 }
 
 static int set_control(int fd, uint32_t id, int value)
@@ -348,27 +369,35 @@ int main(int argc, char **argv)
 	    format.fmt.pix.pixelformat != V4L2_PIX_FMT_SGRBG10 || line < SENSOR_W * 2)
 		die("Unexpected format");
 
-	struct v4l2_requestbuffers request = { .count = NBUF, .type = type, .memory = V4L2_MEMORY_MMAP };
+	struct v4l2_requestbuffers request = { .count = NBUF, .type = type, .memory = V4L2_MEMORY_DMABUF };
 	char *memory[NBUF];
-	size_t length[NBUF];
+	int handle[NBUF];
+	size_t length = format.fmt.pix.sizeimage, page = sysconf(_SC_PAGESIZE);
+	if (length < size || length > 64 * size)
+		die("Unexpected buffer size");
+	length = (length + page - 1) / page * page;
+	int heap = open(HEAP, O_RDONLY | O_CLOEXEC);
+	if (heap < 0)
+		die("No memory heap: %s", strerror(errno));
 	if (ioctl(g.video, VIDIOC_REQBUFS, &request))
 		die("VIDIOC_REQBUFS: %s", strerror(errno));
 	if (request.count < 2 || request.count > NBUF)
 		die("Unexpected number of buffers");
 	for (unsigned i = 0; i < request.count; i++) {
-		struct v4l2_buffer buffer = { .index = i, .type = type, .memory = V4L2_MEMORY_MMAP };
-		if (ioctl(g.video, VIDIOC_QUERYBUF, &buffer))
-			die("VIDIOC_QUERYBUF: %s", strerror(errno));
-		length[i] = buffer.length;
-		if (length[i] < size)
-			die("Short buffer");
-		memory[i] = mmap(NULL, length[i], PROT_READ | PROT_WRITE, MAP_SHARED, g.video, buffer.m.offset);
+		struct v4l2_buffer buffer = { .index = i, .type = type, .memory = V4L2_MEMORY_DMABUF };
+		handle[i] = heap_buffer(heap, length);
+		if (handle[i] < 0)
+			die("No buffer from the heap: %s", strerror(errno));
+		memory[i] = mmap(NULL, length, PROT_READ, MAP_SHARED, handle[i], 0);
 		if (memory[i] == MAP_FAILED)
 			die("mmap: %s", strerror(errno));
-		drop_cache(memory[i], length[i]);
+		drop_cache(memory[i], length);
+		buffer.m.fd = handle[i];
+		buffer.length = length;
 		if (ioctl(g.video, VIDIOC_QBUF, &buffer))
 			die("VIDIOC_QBUF: %s", strerror(errno));
 	}
+	close(heap);
 
 	// From here on the lamp goes off whatever happens: signals, the alarm, die(), and the unit's ExecStopPost
 	alarm(seconds + 2);
@@ -384,7 +413,7 @@ int main(int argc, char **argv)
 	clock_gettime(CLOCK_MONOTONIC, &start);
 	for (int n = 0;; n++) {
 		struct pollfd wait = { g.video, POLLIN, 0 };
-		struct v4l2_buffer buffer = { .type = type, .memory = V4L2_MEMORY_MMAP };
+		struct v4l2_buffer buffer = { .type = type, .memory = V4L2_MEMORY_DMABUF };
 		clock_gettime(CLOCK_MONOTONIC, &now);
 		if (now.tv_sec - start.tv_sec >= seconds)
 			break;
@@ -392,9 +421,13 @@ int main(int argc, char **argv)
 			die("No frame after 2 s");
 		if (ioctl(g.video, VIDIOC_DQBUF, &buffer))
 			die("VIDIOC_DQBUF: %s", strerror(errno));
-		drop_cache(memory[buffer.index], length[buffer.index]);
+		if (buffer.index >= request.count)
+			die("Unexpected buffer");
+		drop_cache(memory[buffer.index], length);
 		if (n >= WARM_UP && !(buffer.flags & V4L2_BUF_FLAG_ERROR)) {
+			reading(handle[buffer.index], 1);
 			convert(memory[buffer.index], line, frame);
+			reading(handle[buffer.index], 0);
 			if (dprintf(STDOUT_FILENO, "P5\n%d %d\n255\n", OUT_W, OUT_H) < 0 || write_all(frame, sizeof(frame)))
 				break; // nobody is reading any more
 			shown++;
@@ -406,7 +439,9 @@ int main(int argc, char **argv)
 				settle = SETTLE;
 			}
 		}
-		drop_cache(memory[buffer.index], length[buffer.index]);
+		drop_cache(memory[buffer.index], length);
+		buffer.m.fd = handle[buffer.index];
+		buffer.length = length;
 		if (ioctl(g.video, VIDIOC_QBUF, &buffer))
 			die("VIDIOC_QBUF: %s", strerror(errno));
 	}
