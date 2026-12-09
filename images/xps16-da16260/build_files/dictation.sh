@@ -32,7 +32,8 @@ to=/usr/lib/openvino-genai/runtime/lib/intel64
 from=$work/sdk/runtime/lib/intel64
 tbb=$work/sdk/runtime/3rdparty/tbb/lib
 mkdir -p "$to" /usr/share/licenses/openvino-genai
-for lib in openvino openvino_c openvino_genai openvino_genai_c openvino_ir_frontend openvino_onnx_frontend; do
+# libopenvino_genai needs the GGUF reader since 2026.5, though no model here is one
+for lib in openvino openvino_c openvino_genai openvino_genai_c openvino_ir_frontend openvino_onnx_frontend openvino_gguf_frontend; do
   # The soname: libopenvino.so.2641 and the like
   soname=$(basename "$(find "$from" -name "lib$lib.so.*" | awk '{ print length, $0 }' | sort -n | head -1 | cut -d' ' -f2-)")
   install -m0755 "$from/$soname" "$to/$soname"
