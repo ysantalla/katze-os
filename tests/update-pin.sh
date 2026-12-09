@@ -22,7 +22,7 @@ declare -A PINS=(
 )
 
 update() { # update <name>
-  local version_var sum_var repo script have want template url file sum
+  local version_var sum_var repo script have want template prefix derived url file sum kind
   [[ -n ${PINS[$1]:-} ]] || { echo "Unknown pin '$1'. Known: ${!PINS[*]}" >&2; return 2; }
   read -r version_var sum_var repo script <<< "${PINS[$1]}"
   have=$(sed -n "s/^$version_var=//p" "$script")
@@ -40,13 +40,26 @@ update() { # update <name>
   # shellcheck disable=SC2016 # the characters themselves: no command may hide in that line
   [[ $template == https://* && $template != *'$('* && $template != *'`'* ]] \
     || { echo "$1: no download address in $script" >&2; return 1; }
-  url=$(declare "$version_var=$want"; eval "printf '%s' \"$template\"")
+  # A script may derive more from the version, in lines named like it ("OPENVINO_DIR=..."):
+  # they are run too, in order, before the address is read.
+  prefix=${version_var%_VERSION}
+  derived=$(grep -E "^${prefix}_[A-Z_]+=" "$script" | grep -vE "^($version_var|$sum_var)=" || true)
+  # shellcheck disable=SC2016 # the characters themselves, as above
+  [[ $derived != *'$('* && $derived != *'`'* ]] || { echo "$1: a command in $script's derived lines" >&2; return 1; }
+  url=$(declare "$version_var=$want"; eval "$derived"; eval "printf '%s' \"$template\"")
 
   file=$(mktemp)
   echo "$1: $have -> $want, fetching $url"
   if ! curl -fsSL --retry 3 -o "$file" "$url"; then
     rm -f "$file"
     echo "$1: the release has no such file yet" >&2
+    return 1
+  fi
+  # Intel's storage answers 200 with a web page for a file that is not there
+  kind=$(file -b --mime-type "$file")
+  if [[ $kind == text/* || $(stat -c %s "$file") -lt 100000 ]]; then
+    rm -f "$file"
+    echo "$1: $url is not the release's file ($kind): nothing changed" >&2
     return 1
   fi
   sum=$(sha256sum "$file" | cut -d' ' -f1)
