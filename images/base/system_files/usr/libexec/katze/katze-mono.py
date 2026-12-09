@@ -952,7 +952,14 @@ def write_theme(output: Path, rows: list[tuple[App, Glyph]], args, roots: list[P
             print(f"warning: no icon for {app.name}: {error}", file=sys.stderr)
             continue
         written.add(app.icon)
-        (plain / f"{app.icon}.svg").write_text(svg_document(small_body(glyph), SMALL, SMALL), encoding="utf-8")
+        # Below 32 px an application keeps its shape, so that it can be told apart next
+        # to the pointer while it starts; what is not an application is the glyph alone
+        # there, among Breeze's line icons.
+        if app.icon in args.small_plain:
+            small_copy = svg_document(small_body(glyph), SMALL, SMALL)
+        else:
+            small_copy = svg_document(body, CANVAS, CANVAS)
+        (plain / f"{app.icon}.svg").write_text(small_copy, encoding="utf-8")
     # Remove icons of applications that are gone, so reruns do not pile up.
     for old in [*icons.glob("*.svg"), *small.glob("*.svg")]:
         if old.stem.removesuffix("-symbolic") not in written:
@@ -1037,6 +1044,7 @@ def main() -> int:
     skip: set[str] = set()
     outlined: set[str] = set()
     scales: dict[str, float] = {}
+    args.small_plain = set()  # [small] of aliases.toml: icons that are the glyph alone below 32 px
     if args.aliases.is_file():
         with args.aliases.open("rb") as f:
             table = tomllib.load(f)
@@ -1044,6 +1052,7 @@ def main() -> int:
         skip = set(table.get("skip", {}).get("icons", []))
         outlined = set(table.get("outline", {}).get("glyphs", []))
         scales = table.get("scale", {})
+        args.small_plain = set(table.get("small", {}).get("plain", []))
         BRAND.update(table.get("brand", {}))
         for variant, values in table.get("look", {}).items():
             for key, value in values.items():
