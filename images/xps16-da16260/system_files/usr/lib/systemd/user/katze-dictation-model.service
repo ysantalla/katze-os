@@ -1,0 +1,12 @@
+[Unit]
+Description=Katze: compile the speech model for voice dictation after an update
+After=graphical-session.target
+# dictation-setup.sh downloads it
+ConditionPathExists=%h/.local/share/voxtype/models/openvino-whisper-large-v3-turbo-int8-ov/openvino_encoder_model.xml
+ConditionUser=!@system
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/katze/dictation-model.sh
+# About four minutes on the NPU, and Voxtype has seen fifteen for a larger model
+TimeoutStartSec=30min

@@ -1,8 +1,9 @@
 [Unit]
 Description=Katze: voice dictation
 PartOf=graphical-session.target
-After=graphical-session.target pipewire.service katze-ydotoold.service
-Wants=katze-ydotoold.service
+After=graphical-session.target pipewire.service katze-ydotoold.service katze-dictation-model.service
+# The model is compiled first when an update changed what compiles it. This starts even if that fails.
+Wants=katze-ydotoold.service katze-dictation-model.service
 # dictation-setup.sh downloads it
 ConditionPathExists=%h/.local/share/voxtype/models/openvino-whisper-large-v3-turbo-int8-ov/openvino_encoder_model.xml
 ConditionUser=!@system

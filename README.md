@@ -126,7 +126,7 @@ images/
       packages.txt           VA-API driver, measuring tools, the camera relay's GStreamer pieces, NPU and GPU compute, ydotool
     system_files/
       etc/pam.d/, etc/voxtype/  face unlock on the lock screen, dictation settings
-      usr/libexec/katze/     camera.py, dictation-setup.sh, platform-profile.sh, thermald-wait.sh
+      usr/libexec/katze/     camera.py, dictation-setup.sh, dictation-model.sh, dictation-toggle.sh, platform-profile.sh, thermald-wait.sh
       usr/lib/systemd/       camera relay, dictation, infrared camera and face unlock units, thermald drop-in
       usr/lib/tuned/profiles/  katze-xps-* power profiles
       usr/share/kglobalaccel/  Meta+H for dictation
@@ -303,7 +303,7 @@ systemctl --user status katze-camera           # "camera on" and "camera off" in
 
 Spanish speech to text, on the NPU (or the GPU, or the CPU when neither is there), pasted where the cursor is. Nothing that is said leaves the machine.
 
-Once per user, without sudo, which downloads the model (790 MB, checked by sha256) and compiles it for the NPU, about 2.5 minutes the first time:
+Once per user, without sudo, which downloads the model (790 MB, checked by sha256) and compiles it for the NPU, about four minutes:
 
 ```bash
 /usr/libexec/katze/dictation-setup.sh          # the NPU
@@ -314,8 +314,10 @@ Then **Meta+H** starts recording, and **Meta+H** again stops it and pastes the t
 
 ```bash
 systemctl --user status katze-dictation        # the service, which waits for the model
-voxtype record toggle                          # what Meta+H runs
+/usr/libexec/katze/dictation-toggle.sh         # what Meta+H runs
 ```
+
+After an update that brings a new Voxtype, OpenVINO or NPU driver, the model is compiled again at login, by itself. A notification says so and another says when it is ready, about four minutes later, and both stay in the notification history. Meta+H answers with a notice until then. The compiled copies from before are removed.
 
 Settings are in `/etc/voxtype/config.toml`; a copy in `~/.config/voxtype/config.toml` replaces it (`dictation-setup.sh gpu` makes one). Measured on this machine with read Spanish: the model got 2 words wrong out of 154, and took about 0.6 s per sentence on the NPU, 0.35 s on the GPU and 3 s on the CPU.
 

@@ -412,6 +412,9 @@ case "$name" in
     ok "Voxtype reads our settings" dictation_settings
     ok "dictation waits for its model" grep -q '^ConditionPathExists=%h/.*openvino_encoder_model.xml$' /usr/lib/systemd/user/katze-dictation.service
     ok "dictation is enabled" test -L /etc/systemd/user/graphical-session.target.wants/katze-dictation.service
+    ok "dictation's versions are recorded" grep -q '^openvino-genai [0-9]' /usr/share/katze/dictation-versions
+    ok "the model is compiled before dictation starts" grep -q '^Wants=.*katze-dictation-model.service' /usr/lib/systemd/user/katze-dictation.service
+    ok "Meta+H runs the dictation toggle" test -x "$(sed -n 's/^Exec=//p' /usr/share/kglobalaccel/katze-dictation.desktop)"
     # CI signs the infrared camera's driver only on main, and an image without it is still published
     if modinfo -k "$(rpm -q kernel-core --qf '%{version}-%{release}.%{arch}')" hm1092 > /tmp/hm1092 2> /dev/null; then
       ok "hm1092 is signed with the module key" grep -qE '^signer: +Katze module signing 2026-11-25$' /tmp/hm1092
