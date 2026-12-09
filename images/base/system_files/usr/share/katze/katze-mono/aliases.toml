@@ -270,3 +270,7 @@ glyphs = [
 # On the dark panel the charcoal and the aubergine were too close to it.
 "default" = "#7b8794"
 "slack-line" = "#7c3085"
+# Black was the panel's own colour (the owner, 2026-12-08): a dark grey there.
+"utilities-terminal" = "#3b414a"
+"yakuake" = "#3b414a"
+"com.obsproject.Studio" = "#3b414a"
