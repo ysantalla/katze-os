@@ -42,6 +42,11 @@ on:
         required: false
         type: string
         default: ""
+      boot_test:
+        description: Install the image on a disk and start it in a VM, which must reach the login screen
+        required: false
+        type: boolean
+        default: false
       module:
         description: Artifact of this run with a signed kernel module, for build_files/module/. Empty builds without it
         required: false
@@ -200,6 +205,33 @@ jobs:
           label=$(podman inspect "localhost/$IMAGE:$VERSION" --format '{{index .Labels "org.opencontainers.image.version"}}')
           test "$label" = "$VERSION.$BUILD_DATE"
           podman run --rm --network=none -v "$PWD/tests:/tests:ro" "localhost/$IMAGE:$VERSION" bash /tests/smoke.sh "$IMAGE"
+
+      # smoke.sh reads the image's files in a container, where nothing starts. This installs it on a
+      # disk as a machine would get it, starts it with KVM and waits for the login screen
+      # (tests/boot-test.sh). The image of 2026-12-13 had none: its greeter exited at start.
+      # The copy in root's storage is what `bootc install` reads; the build is rootless.
+      - name: Start the image in a VM
+        if: inputs.boot_test
+        env:
+          IMAGE: ${{ inputs.image }}
+          VERSION: ${{ inputs.fedora_version }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends qemu-system-x86 > /dev/null
+          work=$(sudo mktemp -d -p /mnt)
+          sudo chown "$USER" "$work"
+          podman save --format oci-archive -o "$work/image.tar" "localhost/$IMAGE:$VERSION"
+          sudo podman load -q -i "$work/image.tar"
+          rm "$work/image.tar"
+          truncate -s 30G "$work/disk.raw"
+          sudo podman run --rm --pull=never --privileged --pid=host --security-opt label=type:unconfined_t \
+            -v /dev:/dev -v /var/lib/containers:/var/lib/containers -v "$work:/output" \
+            "localhost/$IMAGE:$VERSION" \
+            bootc install to-disk --generic-image --via-loopback --filesystem btrfs /output/disk.raw
+          sudo podman rmi "localhost/$IMAGE:$VERSION" > /dev/null
+          sudo tests/boot-test.sh "$work/disk.raw"
+          sudo rm -rf "$work"
+          df -h /
 
       - name: Build the machine image
         if: inputs.machine_image != ''
