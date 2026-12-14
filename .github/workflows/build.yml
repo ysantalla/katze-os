@@ -115,6 +115,7 @@ jobs:
       # Only main publishes: a pull request, or a manual run on another branch, builds and tests.
       push: ${{ github.event_name != 'pull_request' && github.ref == 'refs/heads/main' }}
       rechunk: true
+      boot_test: true
       docs_only: ${{ needs.lint.outputs.docs_only == 'true' }}
       # A run that publishes nothing builds machine images FROM this local base.
       machine_image: ${{ (github.event_name == 'pull_request' || github.ref != 'refs/heads/main') && 'xps16-da16260' || '' }}
