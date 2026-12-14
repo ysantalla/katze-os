@@ -1,0 +1,12 @@
+[Unit]
+Description=katze-os: say that an update was undone
+ConditionPathExists=/var/lib/katze/boot/undone
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/katze/boot-undone.sh
+
+[Install]
+WantedBy=graphical-session.target

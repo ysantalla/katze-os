@@ -39,10 +39,14 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 **The lock (`lock.sh`), the same day, in a container of a local `base:45` of two weeks before (Qt 6.11.2, Frameworks 6.32.0):** without it, `dnf5 install kolourpaint` would upgrade 124 packages, Qt among them. With it: `kolourpaint` 26.08.3 from `updates-archive` and no upgrade, and `kf6-kdav` and `kf6-kplotting`, which that image does not have, at 6.32.0 instead of 6.33.0. `lock.sh off` leaves upstream's empty list. The first pull request build with only the shipped packages locked installed the older applications, upgraded nothing, and failed the new check because `kf6-threadweaver` came at 6.33.0: that is what the hold on whole sets is for.
 
+**Going back from an image without a login screen (2026-12-14), in a copy of the test VM (QEMU, `base` `45.20261209`, autologin and the first-run wizard off), with two images from a registry on the host:** `45.test-a`, the local `base:45` plus `boot-check.sh`, its unit and the new `update-allowed.sh`, and `45.test-b`, the same with `plasma-login-greeter` not executable. After `bootc switch` to the first, `katze-boot-check.service` wrote its digest to `/var/lib/katze/boot/good` 15 to 20 s into the boot. After `bootc upgrade` to the second and a restart: "did not show its login screen in 90 seconds" at 94.6 s, `bootc rollback`, a restart, and the VM was on `45.test-a` again 100 s after the broken image started, with the greeter running, the second digest in `bad` and its version in `undone`. `update-allowed.sh` then exited 1: "is still the image that did not start here". With the first-run wizard on, its session counted as someone logged in; the check now asks for a uid of 1000 or more, which was not booted.
+
 ## Not tested yet
 
 - The `upstream-age` job of `build.yml`: it only runs on `main`. Its age calculation gave 3 days by hand on 2026-12-14.
 - `bootc switch` to the dated tag of the running image, which `README.md` gives as the way to stop following a broken `latest`.
+- After an image is undone by `katze-boot-check.service`: the notice at login (`boot-undone.sh`), that it goes away when a later image starts, and the download starting again once the registry has another digest. Only the first two have a stub test in `tests/smoke.sh`.
+- `katze-boot-check.service` on the XPS, where the disk prompt and the TPM come before the login screen, and a start that never reaches `graphical.target`, which it cannot see.
 
 - The update notice's **Restart now** button, from the new script: neither on screen nor from the history after the notice expired, where Plasma may not offer it any more. Nobody pressed it in the tests of 2026-12-08.
 - The new update notice with Do Not Disturb off, and from a published image.

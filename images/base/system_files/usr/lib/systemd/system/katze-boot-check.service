@@ -1,0 +1,12 @@
+[Unit]
+Description=katze-os: go back to the previous image if a new one shows no login screen
+After=display-manager.service systemd-user-sessions.service
+ConditionPathExists=/run/ostree-booted
+
+[Service]
+# Not oneshot: it waits for the login screen, and the boot must not wait for it
+Type=exec
+ExecStart=/usr/libexec/katze/boot-check.sh
+
+[Install]
+WantedBy=graphical.target

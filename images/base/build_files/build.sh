@@ -63,6 +63,7 @@ systemctl enable \
   tailscaled.service \
   katze-setup.service \
   katze-flatpaks.service \
+  katze-boot-check.service \
   katze-update.timer
 
 # Per-user: the API socket that `docker compose` talks to
@@ -79,6 +80,9 @@ systemctl --global enable \
 
 # Per-user: installs the launchers for Flatpak apps at login
 systemctl --global enable katze-desktop-entries.service
+
+# Per-user: says at login that boot-check.sh undid an update
+systemctl --global enable katze-boot-undone.service
 
 # Per-user: warns when the running image is old
 systemctl --global enable katze-image-age.timer

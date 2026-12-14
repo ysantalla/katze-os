@@ -70,8 +70,8 @@ zsh_finds_user_programs() {
 units_are_valid() {
   local out
   command -v systemd-analyze >/dev/null || return 1
-  out=$(cd /usr/lib/systemd/system && systemd-analyze verify katze-flatpaks.service katze-setup.service katze-update.service katze-update.timer 2>&1)
-  ! grep -qE 'katze-(flatpaks|setup|update)\.' <<<"$out"
+  out=$(cd /usr/lib/systemd/system && systemd-analyze verify katze-flatpaks.service katze-setup.service katze-boot-check.service katze-update.service katze-update.timer 2>&1)
+  ! grep -qE 'katze-(flatpaks|setup|boot-check|update)\.' <<<"$out"
 }
 user_units_are_valid() { local out; command -v systemd-analyze >/dev/null || return 1; out=$(systemd-analyze --user verify /usr/lib/systemd/user/katze-* 2>&1); ! grep -q katze- <<<"$out"; }
 podman_docker() { [[ "$(docker --version 2>&1)" == "podman version"* ]]; }
@@ -208,6 +208,35 @@ one_version() { # one_version <package name pattern> <version pattern>
   [[ -n $versions && $(wc -l <<<"$versions") == 1 ]]
 }
 
+# boot-check.sh with the commands it calls replaced: a greeter that is up marks the image good,
+# one that is not sends the machine back, once, and never onto an image that failed before
+boot_check_decides() {
+  local d
+  d=$(mktemp -d)
+  mkdir "$d/bin"
+  # shellcheck disable=SC2016 # the stubs expand these, not this script
+  {
+    printf '#!/bin/bash\nif [[ $1 == status ]]; then cat "$FAKE/status.json"; else echo "bootc $*" >>"$FAKE/calls"; fi\n' >"$d/bin/bootc"
+    printf '#!/bin/bash\necho "systemctl $*" >>"$FAKE/calls"\n' >"$d/bin/systemctl"
+    printf '#!/bin/bash\necho "[]"\n' >"$d/bin/loginctl"
+    printf '#!/bin/bash\n[[ -e $FAKE/greeter ]]\n' >"$d/bin/pgrep"
+    printf '#!/bin/bash\nexit 0\n' >"$d/bin/sleep"
+  }
+  chmod +x "$d"/bin/*
+  check() { # check <booted digest> <rollback digest>
+    printf '{"status":{"booted":{"image":{"imageDigest":"%s","version":"1"}},"rollback":{"image":{"imageDigest":"%s"}}}}' "$1" "$2" >"$d/status.json"
+    rm -f "$d/calls"
+    FAKE=$d KATZE_BOOT_DIR=$d/state KATZE_BOOT_WAIT=20 PATH=$d/bin:$PATH /usr/libexec/katze/boot-check.sh >/dev/null 2>&1
+  }
+  touch "$d/greeter"
+  check new old && [[ ! -e $d/calls ]] && grep -qx new "$d/state/good" || return 1
+  rm "$d/greeter"
+  check new old && [[ ! -e $d/calls ]] || return 1 # an image that started once is left alone
+  check newer new && [[ "$(tr '\n' ';' <"$d/calls")" == "bootc rollback;systemctl reboot;" ]] &&
+    grep -qx newer "$d/state/bad" && [[ "$(sed -n 1p "$d/state/undone")" == 1 ]] || return 1
+  ! check newest newer && [[ ! -e $d/calls ]]
+}
+
 # Every Exec line of a launcher carries (or lacks) a flag
 all_exec_have() { grep -q '^Exec=' "$1" && ! grep '^Exec=' "$1" | grep -qvF -- "$2"; }
 no_exec_has() { [[ -f "$1" ]] && ! grep '^Exec=' "$1" | grep -qF -- "$2"; }
@@ -241,14 +270,14 @@ for pkg in toolbox distrobox moby-engine docker-cli; do
   ok "package $pkg is absent" not rpm -q "$pkg"
 done
 
-for unit in incus.socket tailscaled.service katze-setup.service katze-flatpaks.service katze-update.timer; do
+for unit in incus.socket tailscaled.service katze-setup.service katze-flatpaks.service katze-boot-check.service katze-update.timer; do
   ok "enabled $unit" enabled "$unit"
 done
 for unit in bootc-fetch-apply-updates.timer rpm-ostreed-automatic.timer uupd.timer; do
   ok "not enabled $unit" not enabled "$unit"
 done
 ok "grub-boot-success.timer is masked for users, since /boot is read-only" test "$(readlink /etc/systemd/user/grub-boot-success.timer)" = /dev/null
-for unit in katze-update-notify.service katze-update-notify.path katze-update-announce.timer katze-desktop-entries.service katze-image-age.timer katze-icons.service podman.socket; do
+for unit in katze-update-notify.service katze-update-notify.path katze-update-announce.timer katze-desktop-entries.service katze-image-age.timer katze-boot-undone.service katze-icons.service podman.socket; do
   ok "user enabled $unit" user_enabled "$unit"
 done
 
@@ -274,6 +303,7 @@ ok "zsh finds programs in ~/.local/bin" zsh_finds_user_programs
 ok "Home and End move along the line in zsh" zsh_home_end
 ok "Konsole opens our profile" grep -qx 'DefaultProfile=katze.profile' /etc/xdg/konsolerc
 ok "Yakuake starts with the session" test -f /etc/xdg/autostart/org.kde.yakuake.desktop
+ok "a new image without a login screen is undone, once" boot_check_decides
 ok "our system units are valid" units_are_valid
 ok "our user units are valid" user_units_are_valid
 ok "factory prompt keeps its icons" grep -q $'\xee\x82\xb0' /usr/share/katze/starship.toml
