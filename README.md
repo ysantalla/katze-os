@@ -370,7 +370,9 @@ When `katze-update.timer` downloads an update, a notification shows the version 
 
 ### When an update does not start
 
-The previous image is always kept. If a new one stops at a black screen, or does not reach the login screen:
+The previous image is always kept. The first time an image starts, `katze-boot-check.service` gives the login screen 90 seconds to appear. If it does not, the machine goes back to the previous image and restarts by itself, a notice says so after you log in, and that image is not downloaded again; the next build is. So a black screen after an update should fix itself in about two minutes: wait before reaching for the power button.
+
+By hand, if it does not, or if the start stops before that (the check only sees a start that gets as far as the graphical session):
 
 1. Turn the machine off with the power button and start it again. In the boot menu, pick the **second** entry: it is the image that ran before the update.
 2. Once in, make that image the default again, or the next start goes back to the broken one:
@@ -379,7 +381,7 @@ The previous image is always kept. If a new one stops at a black screen, or does
    sudo bootc rollback
    ```
 
-3. `katze-update.timer` will download the same update again while it is still what `latest` points at, and a downloaded update is applied at the next start, also after a normal shutdown. Until a newer build is published, follow the build that works by its date:
+3. After going back by hand, `katze-update.timer` will download the same update again while it is still what `latest` points at, and a downloaded update is applied at the next start, also after a normal shutdown. Until a newer build is published, follow the build that works by its date:
 
    ```bash
    sudo bootc status | grep -m1 Version      # the running one, such as 45.20261212
