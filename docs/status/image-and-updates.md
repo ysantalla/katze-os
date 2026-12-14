@@ -41,8 +41,11 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 **Going back from an image without a login screen (2026-12-14), in a copy of the test VM (QEMU, `base` `45.20261209`, autologin and the first-run wizard off), with two images from a registry on the host:** `45.test-a`, the local `base:45` plus `boot-check.sh`, its unit and the new `update-allowed.sh`, and `45.test-b`, the same with `plasma-login-greeter` not executable. After `bootc switch` to the first, `katze-boot-check.service` wrote its digest to `/var/lib/katze/boot/good` 15 to 20 s into the boot. After `bootc upgrade` to the second and a restart: "did not show its login screen in 90 seconds" at 94.6 s, `bootc rollback`, a restart, and the VM was on `45.test-a` again 100 s after the broken image started, with the greeter running, the second digest in `bad` and its version in `undone`. `update-allowed.sh` then exited 1: "is still the image that did not start here". With the first-run wizard on, its session counted as someone logged in; the check now asks for a uid of 1000 or more, which was not booted.
 
+**Starting an image in a VM (`tests/boot-test.sh`), 2026-12-14.** On the XPS, on a copy of the test VM (UEFI, `45.20261209`): "PASS the login screen is up, 24 s after the kernel started", 29 s in all; with a drop-in that makes `plasma-login.service` run `/bin/false`: "no login screen", FAIL, and the journal lines of that unit. In CI, on pull request #113's build: `bootc install to-disk` of the rechunked `base` on the Ubuntu runner, started with BIOS and KVM, PASS 27 s after the kernel started. The whole step, with the copy into root's storage and the install, took 7 min 16 s of a 17 min 50 s job.
+
 ## Not tested yet
 
+- A build that fails in the VM step for a real reason: only the script's own FAIL was seen, locally.
 - The `upstream-age` job of `build.yml`: it only runs on `main`. Its age calculation gave 3 days by hand on 2026-12-14.
 - `bootc switch` to the dated tag of the running image, which `README.md` gives as the way to stop following a broken `latest`.
 - After an image is undone by `katze-boot-check.service`: the notice at login (`boot-undone.sh`), that it goes away when a later image starts, and the download starting again once the registry has another digest. Only the first two have a stub test in `tests/smoke.sh`.
