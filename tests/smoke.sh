@@ -223,6 +223,7 @@ sed 's/^/     /' "$UNRESOLVED" | head -40
 ok "KDE Frameworks is one version" one_version 'kf6-[^ ]+' '^6\.[0-9]+\.[0-9]+$'
 ok "Plasma is one version" one_version 'plasma-workspace|plasma-desktop|kwin|libplasma|plasma-login-manager|kscreenlocker|powerdevil' .
 ok "Qt is one version" one_version 'qt6-qt(base|declarative|wayland|svg)' .
+ok "the build's package locks are gone" test -z "$(dnf5 versionlock list 2>/dev/null)"
 ok "firewall defaults to katze-laptop" grep -qx 'DefaultZone=katze-laptop' /etc/firewalld/firewalld.conf
 ok "firewall configuration is valid" firewall-offline-cmd --check-config
 ok "Incus instances cannot reach the host's ports" firewall_target --zone=katze-incus default

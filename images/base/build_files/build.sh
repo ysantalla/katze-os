@@ -2,6 +2,15 @@
 # Runs ONCE at image build time (never on the machine).
 set -euxo pipefail
 
+# 0. Nothing below may upgrade what kinoite-main ships. Fedora's repositories can be days ahead
+# of it, and a package of ours built against the newer Qt then pulls in that Qt and whatever
+# is tied to it, but not the rest of KDE Frameworks: on 2026-12-13 that gave an image whose
+# login screen did not start. With every shipped package locked to its version, dnf takes the
+# version of ours that fits (older ones are in updates-archive), or fails the build.
+cp /etc/dnf/versionlock.toml /tmp/versionlock.toml # upstream's own list, empty today
+mapfile -t SHIPPED < <(rpm -qa --qf '%{name}\n' | grep -vx gpg-pubkey | sort -u)
+(set +x; dnf5 versionlock add "${SHIPPED[@]}" > /dev/null) # 2000 names: not worth tracing
+
 # 1. Packages (one per line in packages.txt)
 mapfile -t PKGS < <(grep -vE '^\s*(#|$)' /ctx/packages.txt)
 dnf5 -y install "${PKGS[@]}"
@@ -89,6 +98,9 @@ fc-cache -f
 
 # Read by image-age.sh
 date -u +%s > /usr/share/katze/build-time
+
+# The lock is for this build only
+cat /tmp/versionlock.toml > /etc/dnf/versionlock.toml
 
 dnf5 clean all
 rm -rf /var/log/dnf5.log /var/lib/dnf
