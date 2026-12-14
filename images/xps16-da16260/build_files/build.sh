@@ -2,6 +2,9 @@
 # Runs ONCE at image build time (never on the machine).
 set -euxo pipefail
 
+# 0. Nothing below may upgrade what the image this one builds on ships (lock.sh says why)
+/ctx/lock.sh on
+
 # 1. Packages (one per line in packages.txt)
 mapfile -t PKGS < <(grep -vE '^\s*(#|$)' /ctx/packages.txt)
 dnf5 -y install "${PKGS[@]}"
@@ -79,6 +82,8 @@ fi
 
 # Next steps for this machine go here, one at a time. CLAUDE.md section 10 has the roadmap
 # and docs/xps16-checklist.md what to check on the machine first.
+
+/ctx/lock.sh off
 
 dnf5 clean all
 rm -rf /var/log/dnf5.log /var/lib/dnf

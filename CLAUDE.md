@@ -129,6 +129,7 @@ These are deliberate choices. Do not add them back without the owner asking:
     │   ├── Containerfile
     │   ├── build_files/               build-time only, NOT shipped in the image
     │   │   ├── build.sh               entry point: packages, browsers, terminal, Katze theme, services, font cache
+    │   │   ├── lock.sh                keeps dnf from upgrading what the image below ships (the same file in every image)
     │   │   ├── brave.sh               Brave Origin install + /opt workaround
     │   │   ├── chrome.sh              Google Chrome install + /opt workaround
     │   │   ├── browsers.sh            first-run browser preferences
@@ -158,6 +159,7 @@ These are deliberate choices. Do not add them back without the owner asking:
         ├── Containerfile
         ├── build_files/
         │   ├── build.sh
+        │   ├── lock.sh                    the same file as base's
         │   ├── dictation.sh               Voxtype and the OpenVINO GenAI SDK (pinned, sha256)
         │   ├── hm1092.sh                  builds the infrared camera's driver, unsigned (module.yml runs it)
         │   ├── ir-camera/                 the infrared camera's reader, in C
@@ -205,6 +207,7 @@ Concrete rules:
 - **Runtime state** goes in `/var/lib/katze/`, created by the script that uses it or by `tmpfiles.d`.
 - **Users and groups:** prefer `sysusers.d`. Groups from packages can live in `/usr/lib/group` (nss-altfiles), and those installed with `dnf5` during our build can land in the image's `/etc/group` instead, which is where `incus-admin` was. `usermod -aG` only works once the group is in `/etc/group` and `/etc/gshadow`. That is why `setup.sh` syncs `incus-admin`. Reuse that pattern for any new group.
 - **RPMs that install into `/opt`:** follow `brave.sh`. Create a real `/opt`, install, move the result to `/usr/lib/<vendor>`, restore the `/opt -> var/opt` symlink, and add an `L` line in `tmpfiles.d`.
+- **Every `dnf5 install` of a build runs between `/ctx/lock.sh on` and `/ctx/lock.sh off`,** which `build.sh` already does around everything. The lock holds each package the image below ships at its version, and the packages of KDE Frameworks, Qt and Plasma that it lacks at the version of their set. Fedora's repositories can be days ahead of `kinoite-main`: without the lock, a package of ours that needs the newer Qt upgrades part of KDE, and on 2026-12-13 that published an image with no login screen. With it, dnf installs the version of our package that fits (older ones are in `updates-archive`), or the build fails. Never answer such a failure with `dnf5 upgrade`: wait for upstream, or pin our package.
 - **Third-party repos** added at build time must end up **disabled** (`enabled=0`). Updates arrive through the image, never from the host.
 
 ---
@@ -285,7 +288,7 @@ mise run pin starship               # move one to its latest release: version an
 
 1. Add one line to `images/<image>/build_files/packages.txt`.
 2. Hardware-specific? It goes in the machine image, never in `base`.
-3. Run `mise run build <image>` and confirm the build and the lint pass.
+3. Run `mise run build <image>` and confirm the build and the lint pass. While upstream is behind Fedora, dnf may install an older version than Fedora's newest (section 3, `lock.sh`).
 
 ### Add a font
 
@@ -334,7 +337,8 @@ For custom launch arguments, add a `.desktop` to `usr/share/katze/applications/`
 - **`lint`** runs first and blocks publishing: `shellcheck`, TOML, and `cosign.pub` matching the copy in the image.
 - **A pull request of documentation only** (`docs/` and the Markdown files at the root) builds no image: `lint` runs, and `base / build` reports as skipped, which satisfies the required check. A `README.md` under `images/` is shipped in the image, so it builds.
 - **On pull requests,** nothing is pushed and the `sign` job is skipped, so a change to that job is first exercised on `main`. The `base` job also builds `xps16-da16260` FROM its local base, so machine changes are validated. A new machine image has to replace that name or add its own step.
-- **`tests/smoke.sh`** runs inside each built image before it is pushed. Add a check there when you add something that must stay true.
+- **`tests/smoke.sh`** runs inside each built image before it is pushed. Add a check there when you add something that must stay true. It runs `ldd -r` on every program that uses Qt or KDE Frameworks and asks for one version of Frameworks, of Plasma and of Qt's core, so an image with KDE half upgraded fails here.
+- **`upstream-age`,** a job of `build.yml` on `main`, keeps one issue open while `kinoite-main` is more than two days old. Our images then stop following Fedora for everything upstream ships, and a build can fail when one of our packages has no version that fits.
 - **`pins.yml`** runs on Mondays: `tests/check-pins.sh` compares the versions pinned in `shell.sh` (Starship, Nerd Fonts) and `dictation.sh` (Voxtype, OpenVINO GenAI) with their latest releases, and the workflow keeps one issue open while any is behind. It changes no file: `mise run pin <name>` (`tests/update-pin.sh`) writes the new version and checksum on a checkout, one pull request each. The workflow does not open those pull requests itself, which would need the repository to let Actions create them and a token whose pull requests start `build.yml`.
 - **`kernel-watch.yml`** runs on Mondays: `tests/check-kernel.sh` looks for what the XPS waits on: VRR on its panel (the EDID parser reading DisplayID's Adaptive-Sync block, an EDID quirk for the LG panel, or a second Intel quirk for the DA16260, in Linux master and drm-tip), a `VIDEO_HM1092` driver in master or the media tree's `next`, Linux 7.4 in Fedora 45's updates, and Fedora bug 2563275 (the camera's rotation) leaving `NEW`. It opens one issue per subject the first time, with the steps to follow, never reopens one the owner closed, and changes no file. A new subject is a key in that script.
 - **`prune.yml`** runs on Mondays and deletes old builds from GHCR with `.github/scripts/prune-registry.py`: dated tags older than 30 days (the newest seven always stay), untagged manifests, and the signatures of what is gone. `latest`, `staging` and the Fedora tag are never touched, nor anything from the last two days. Started by hand it only lists, unless asked to delete.

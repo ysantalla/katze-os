@@ -368,6 +368,28 @@ nvtop                          # GPU load, clock, video engines and memory, with
 
 When `katze-update.timer` downloads an update, a notification shows the version and a **Restart now** button. It never restarts by itself. It leaves the screen after four hours and stays in the notification history, where the button still works, so it is also there with Do Not Disturb on. It comes back at each login and every day at 10:00 until you restart; a newer update replaces it. The button restarts through Plasma, so apps can ask about unsaved work.
 
+### When an update does not start
+
+The previous image is always kept. If a new one stops at a black screen, or does not reach the login screen:
+
+1. Turn the machine off with the power button and start it again. In the boot menu, pick the **second** entry: it is the image that ran before the update.
+2. Once in, make that image the default again, or the next start goes back to the broken one:
+
+   ```bash
+   sudo bootc rollback
+   ```
+
+3. `katze-update.timer` will download the same update again while it is still what `latest` points at, and a downloaded update is applied at the next start, also after a normal shutdown. Until a newer build is published, follow the build that works by its date:
+
+   ```bash
+   sudo bootc status | grep -m1 Version      # the running one, such as 45.20261212
+   sudo bootc switch --enforce-container-sigpolicy ghcr.io/ysantalla/xps16-da16260:45-20261212
+   ```
+
+   and go back with `mise run switch xps16-da16260` when the newer build is out.
+
+What went wrong is in the journal of the start that failed: `journalctl -b -1 -p warning` (`-b -2` for the one before).
+
 On any network, the firewall only lets in DHCPv6, local discovery, KDE Connect and GNOME Network Displays, so development servers and containers stay out of reach. Your devices on Tailscale can still reach them. To open the usual Fedora ports on your home network, mark it once (`nmcli connection show` lists the names):
 
 ```bash

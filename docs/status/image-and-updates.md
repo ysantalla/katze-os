@@ -33,7 +33,16 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 - `systemd-remount-fs.service`: `/etc/fstab`, written by Anaconda on this machine, has a line for `/` (btrfs, `ro`), and `/` is the composefs overlay, which refuses the remount ("No changes allowed in reconfigure"). The image cannot change that file. The owner commented the line out on 2026-12-08 (a copy is in `/etc/fstab.bak`): after `systemctl daemon-reload` and a restart of the unit it is `active`, and `systemctl --failed` lists no system unit. Not rebooted since. `findmnt --verify` also reports `/home` listed before `/var`, as it was before: `/home` is a link to `/var/home`, systemd orders the two mounts itself, and that line was left alone.
 - `ibus-portal.service` (user): "Not connected to the ibus bus". Something asked for it over D-Bus on 2026-12-07 and IBus does not run in this Plasma session. Left alone.
 
+**An image that did not start (2026-12-14), on the XPS:** `45.20261213` stopped at a black screen with a pointer, twice; `45.20261212`, picked in the boot menu, works. The journal of both failed starts has `plasma-login-greeter: symbol lookup error: /lib64/libKF6KIOWidgets.so.6: undefined symbol: KFormat::formatByteSize(double, int, ...)` and `plasma-login.service` exiting with 127, while KWin ran. That image has 26 `kf6-*` packages at 6.33.0 and 55 at 6.32.0. The build log shows why: `kinoite-main:45` was the build of 2026-12-11 in three of our runs (digest `7ce7b75a`), and `dnf5 install` of `packages.txt` upgraded 117 packages, since KDE Gear 26.12 in Fedora's `updates` needs Qt 6.12. The build of 2026-12-12 upgraded none. The update timer staged the same image again two hours after the rollback entry was picked.
+
+**The checks that would have stopped it, the same day, on the XPS:** the new `programs_resolve` and `one_version` of `tests/smoke.sh` pass on the running `45.20261212`, and inside the root of the `45.20261213` deployment (bubblewrap) report 27 programs and two Frameworks versions. The same `ldd -r` over Qt's plugins gives four false alarms on the good image (Discover's backends), so plugins are left out.
+
+**The lock (`lock.sh`), the same day, in a container of a local `base:45` of two weeks before (Qt 6.11.2, Frameworks 6.32.0):** without it, `dnf5 install kolourpaint` would upgrade 124 packages, Qt among them. With it: `kolourpaint` 26.08.3 from `updates-archive` and no upgrade, and `kf6-kdav` and `kf6-kplotting`, which that image does not have, at 6.32.0 instead of 6.33.0. `lock.sh off` leaves upstream's empty list. The first pull request build with only the shipped packages locked installed the older applications, upgraded nothing, and failed the new check because `kf6-threadweaver` came at 6.33.0: that is what the hold on whole sets is for.
+
 ## Not tested yet
+
+- The `upstream-age` job of `build.yml`: it only runs on `main`. Its age calculation gave 3 days by hand on 2026-12-14.
+- `bootc switch` to the dated tag of the running image, which `README.md` gives as the way to stop following a broken `latest`.
 
 - The update notice's **Restart now** button, from the new script: neither on screen nor from the history after the notice expired, where Plasma may not offer it any more. Nobody pressed it in the tests of 2026-12-08.
 - The new update notice with Do Not Disturb off, and from a published image.
