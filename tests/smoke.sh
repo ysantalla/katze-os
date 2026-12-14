@@ -185,6 +185,29 @@ sys.exit(" ".join(missing) or 0)' || return
   test -x /usr/bin/gst-launch-1.0 -a -e /usr/lib64/gstreamer-1.0/libgstva.so # vapostproc only exists on a machine with the GPU
 }
 
+# A build that upgrades part of KDE leaves programs that ask a library for a function it does not
+# have yet: they exit at start, as the login screen did on 2026-12-14 (45.20261213, black screen
+# with a pointer). RPM does not see it, since packages depend on a library's name, not its version.
+# Plugins are left out: some take symbols from the program that loads them.
+UNRESOLVED=$(mktemp)
+programs_resolve() {
+  local f out checked=0
+  while IFS= read -r f; do
+    out=$(ldd -r "$f" 2>&1) || true
+    grep -qE 'libQt6|libKF6' <<<"$out" || continue
+    checked=$((checked + 1))
+    grep -q 'undefined symbol' <<<"$out" && echo "$f: $(grep -m1 'undefined symbol' <<<"$out" | awk '{print $3}' | c++filt 2>/dev/null)" >>"$UNRESOLVED"
+  done < <(find /usr/bin /usr/libexec -maxdepth 2 -type f -perm -u+x)
+  # fewer than this means the search itself broke
+  ((checked > 200)) && [[ ! -s $UNRESOLVED ]]
+}
+# One version each for KDE Frameworks, Plasma and Qt's core, which are released and tested as sets
+one_version() { # one_version <package name pattern> <version pattern>
+  local versions
+  versions=$(rpm -qa --qf '%{name} %{version}\n' | grep -E "^($1) " | cut -d' ' -f2 | grep -E "$2" | sort -u)
+  [[ -n $versions && $(wc -l <<<"$versions") == 1 ]]
+}
+
 # Every Exec line of a launcher carries (or lacks) a flag
 all_exec_have() { grep -q '^Exec=' "$1" && ! grep '^Exec=' "$1" | grep -qvF -- "$2"; }
 no_exec_has() { [[ -f "$1" ]] && ! grep '^Exec=' "$1" | grep -qF -- "$2"; }
@@ -195,6 +218,11 @@ ENCODE=--enable-features=AcceleratedVideoEncoder,AcceleratedVideoDecodeLinuxGL
 for pkg in incus okular kcalc haruna podman-docker docker-compose zsh yakuake fastfetch firefox google-chrome-stable brave-origin tailscale jq nvtop; do
   ok "package $pkg" rpm -q "$pkg"
 done
+ok "every Qt and KDE program finds the functions it calls" programs_resolve
+sed 's/^/     /' "$UNRESOLVED" | head -40
+ok "KDE Frameworks is one version" one_version 'kf6-[^ ]+' '^6\.[0-9]+\.[0-9]+$'
+ok "Plasma is one version" one_version 'plasma-workspace|plasma-desktop|kwin|libplasma|plasma-login-manager|kscreenlocker|powerdevil' .
+ok "Qt is one version" one_version 'qt6-qt(base|declarative|wayland|svg)' .
 ok "firewall defaults to katze-laptop" grep -qx 'DefaultZone=katze-laptop' /etc/firewalld/firewalld.conf
 ok "firewall configuration is valid" firewall-offline-cmd --check-config
 ok "Incus instances cannot reach the host's ports" firewall_target --zone=katze-incus default
