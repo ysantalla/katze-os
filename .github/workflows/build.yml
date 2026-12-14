@@ -51,6 +51,8 @@ jobs:
         run: git ls-files -z '*.py' | xargs -0 python3 -c "import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]"
       - name: TOML
         run: python3 -c "import tomllib; tomllib.load(open('mise.toml','rb')); tomllib.load(open('bib/config.example.toml','rb'))"
+      - name: Every image locks packages the same way
+        run: for f in images/*/build_files/lock.sh; do cmp images/base/build_files/lock.sh "$f"; done
       - name: The image ships the published signing key
         run: cmp cosign.pub images/base/system_files/usr/share/katze/cosign.pub
 
