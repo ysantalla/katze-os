@@ -28,9 +28,9 @@ previous=$(jq -r '.status.rollback.image.imageDigest // empty' <<<"$status")
 grep -qx "$digest" "$DIR/good" && exit 0
 
 login_screen_is_up() {
-  # Someone at the screen has logged in: it was up
+  # Someone at the screen has logged in: it was up. Not the first-run wizard, a system user
   loginctl list-sessions --json=short 2>/dev/null |
-    jq -e 'any(.[]; .class == "user" and .seat != null)' >/dev/null && return 0
+    jq -e 'any(.[]; .class == "user" and .seat != null and .uid >= 1000)' >/dev/null && return 0
   pgrep -u plasmalogin -f plasma-login-greeter >/dev/null
 }
 
