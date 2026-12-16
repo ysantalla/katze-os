@@ -171,7 +171,8 @@ closes it on its next Monday run.
       the kernel reports no rotation
       (<https://bugzilla.redhat.com/show_bug.cgi?id=2563275>).
 - [ ] From the image: Chrome shows the picture the right way up on 7.3.6.
-- [ ] The camera in Firefox and in Flatpaks such as Slack.
+- [ ] The camera in Flatpaks such as Slack. (Firefox left the image on
+      2026-12-15, with upstream's new base.)
 - [ ] When Fedora 45 ships kernel 7.4 (expected around January 2027), check
       `CONFIG_VIDEO_INTEL_IPU6_IPU7` and repeat the camera test.
       `kernel-watch.yml` opens an issue when Fedora 45's updates have it.
