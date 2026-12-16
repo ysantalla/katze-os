@@ -85,13 +85,18 @@ jobs:
 
       # What changed in the images, newest first, as "<hash> <subject>". The update notification
       # shows the lines a new image has that the running one does not (update-changes.sh).
+      # The same list goes in a label, as a JSON array on one line: a machine reads it from
+      # the registry before it downloads anything (update-state.sh).
       - name: Write the change list into the image
+        id: changes
         env:
           IMAGE: ${{ inputs.image }}
         run: |
           mkdir -p "images/$IMAGE/system_files/usr/share/katze"
           git log -n 80 --no-merges --format='%h %s' -- images/ > "images/$IMAGE/system_files/usr/share/katze/changelog"
           head -5 "images/$IMAGE/system_files/usr/share/katze/changelog"
+          echo "label=io.github.ysantalla.katze.changelog=$(jq -Rsc 'split("\n") | map(select(. != ""))' \
+            "images/$IMAGE/system_files/usr/share/katze/changelog")" >> "$GITHUB_OUTPUT"
 
       - name: Metadata
         id: meta
@@ -149,6 +154,7 @@ jobs:
           build-args: |
             FEDORA_VERSION=${{ inputs.fedora_version }}
             BUILD_DATE=${{ inputs.build_date }}
+          labels: ${{ steps.changes.outputs.label }}
           oci: false
           # v3 squashes by default, and machines would download the whole image on every update
           squash: false
@@ -204,6 +210,8 @@ jobs:
         run: |
           label=$(podman inspect "localhost/$IMAGE:$VERSION" --format '{{index .Labels "org.opencontainers.image.version"}}')
           test "$label" = "$VERSION.$BUILD_DATE"
+          # The change list a machine reads before downloading: still there after the rechunk
+          podman inspect "localhost/$IMAGE:$VERSION" --format '{{index .Labels "io.github.ysantalla.katze.changelog"}}' | jq -e 'length > 0' > /dev/null
           podman run --rm --network=none -v "$PWD/tests:/tests:ro" "localhost/$IMAGE:$VERSION" bash /tests/smoke.sh "$IMAGE"
 
       # smoke.sh reads the image's files in a container, where nothing starts. This installs it on a
@@ -245,6 +253,7 @@ jobs:
             FEDORA_VERSION=${{ inputs.fedora_version }}
             BUILD_DATE=${{ inputs.build_date }}
             BASE_IMAGE=localhost/${{ inputs.image }}
+          labels: ${{ steps.changes.outputs.label }}
           oci: false
           squash: false
           extra-args: --pull=never
