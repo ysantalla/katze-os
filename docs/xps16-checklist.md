@@ -42,6 +42,15 @@ X7 358H, from the research of 2026-11-21. Reviewed on 2026-11-26; the first sect
 - [ ] The update notice's "Restart now" button, pressed from Plasma's
       notification history. Nobody has pressed it in any test; the next real
       notice is the chance. It restarts the machine.
+- [ ] Updates on demand (2026-12-16), on the first image that has them, when
+      a newer build is out. In Konsole: `sudo bootc upgrade --check` (note the
+      "Added layers" size), `sudo systemctl start katze-update.service`, then
+      `cat /run/katze/update-state` says `available` and the notice shows the
+      version, that size and the changes. Download asks for no password,
+      Cancel stops it (`systemctl status katze-update-download.service`), and
+      a second Download goes on from the layers it had: compare what it
+      fetches with the first size. Turn Wi-Fi off in the middle of one to see
+      it try again. At the end the notice says "Update ready".
 - [x] Retake the README's pictures with the new icons:
       `mise run theme:screenshots`, from the test VM on the new image.
 

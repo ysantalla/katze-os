@@ -92,8 +92,9 @@ flowchart LR
 |---|---|---|
 | `katze-setup.service` | each boot | `incus-admin` group with nobody in it, subuid and subgid ranges |
 | `katze-flatpaks.service` | boot, when `flatpaks.list` changed | installs the listed Flatpaks, never removes |
-| `katze-update.timer` | every 6 h | downloads a new image, never on battery or a metered connection, never reboots |
-| `katze-update-notify` (user) | login, when an update arrives, and daily at 10:00 while one waits (`katze-update-announce.timer`) | the notification with up to five changes and a Restart button, which leaves the screen after four hours and stays in the notification history |
+| `katze-update.timer` | every 6 h, and 10 min after a start | asks the registry for a new image without downloading it (a few kB), never reboots |
+| `katze-update-download.service` | when the user presses Download in the notice | downloads the image, trying again when the connection drops, never reboots |
+| `katze-update-notify` (user) | login, when the state of an update changes, and daily at 10:00 while a downloaded one waits (`katze-update-announce.timer`) | the notification: an update is available (size, up to five changes, a Download button), is downloading (Cancel), failed (Try again) or is ready (Restart now). It leaves the screen after four hours and stays in the notification history |
 | `katze-image-age.timer` (user) | daily | warns when the running image is over 14 days old |
 | `katze-desktop-entries.service` (user) | login | Slack and ONLYOFFICE launchers with the owner's arguments |
 | `katze-icons.service` (user) | login | Katze Mono icons for the user's own applications |
@@ -116,7 +117,7 @@ flowchart TB
     LT1 --> MOD["module.yml: build and sign hm1092 for that kernel"]
     MOD --> BX["build xps16-da16260<br/>FROM the base just published, verified with our key"]
     BX --> SM2["smoke.sh"] --> SG2["staging, sign, verify"] --> LT2["move latest"]
-    LT2 --> T["The XPS: katze-update.timer, every 6 h<br/>checks the signature and downloads"]
+    LT2 --> T["The XPS: katze-update.timer, every 6 h<br/>sees the new image and offers it;<br/>Download checks the signature and fetches it"]
     T --> N["Notification: update ready, with the changes"]
     N --> RB([The owner reboots when convenient])
 ```
@@ -143,7 +144,7 @@ sequenceDiagram
     G->>G: New version released
     CI->>G: build installs the latest RPM
     CI->>R: tested, signed image published
-    X->>R: katze-update.timer (every 6 h) downloads it
+    X->>R: katze-update.timer (every 6 h) sees it, and the owner presses Download
     X->>O: notification: update ready
     O->>X: reboot
     Note over X: The new browser runs from the new /usr

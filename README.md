@@ -4,7 +4,7 @@ A personal desktop operating system, built as code: Fedora Kinoite (KDE Plasma) 
 
 ![Katze Dark: the desktop with the file manager and Discover open](docs/screenshots/katze-dark.jpg)
 
-Every machine runs the same image, and nothing is installed on a machine by hand. A change is a commit in this repository; GitHub Actions builds the image every day, tests it, signs it and publishes it to `ghcr.io/ysantalla`, and each machine downloads it in the background and applies it on the next restart. If an update goes wrong, one command goes back to the previous version.
+Every machine runs the same image, and nothing is installed on a machine by hand. A change is a commit in this repository; GitHub Actions builds the image every day, tests it, signs it and publishes it to `ghcr.io/ysantalla`, and each machine says when there is a new one, downloads it when you ask and applies it on the next restart. If an update goes wrong, one command goes back to the previous version.
 
 It is built with [bootc](https://bootc-dev.github.io/bootc/), on top of [Universal Blue](https://universal-blue.org/)'s `kinoite-main`.
 
@@ -66,7 +66,7 @@ It is one person's setup, published so that it can be read and copied from, not 
 | Terminal | zsh, Starship with a Powerlevel10k-style prompt, MesloLGS Nerd Font, Konsole profile, Yakuake (F12) and `fastfetch`. Personal settings go in `~/.zshrc`, and `~/.config/starship.toml` replaces the factory prompt |
 | Tailscale | Private network between your devices. `tailscaled` is enabled; run `sudo tailscale up` once to log in |
 | Flatpaks | Zed, Slack, ONLYOFFICE and GNOME Network Displays. List in `flatpaks.list`. Slack and ONLYOFFICE get custom launchers and overrides. `zed` in a terminal opens it (`zed .`). Zed uses KDE's window borders; to undo it, remove `/var/lib/flatpak/overrides/dev.zed.Zed` |
-| Updates | `katze-update.timer`: downloads every ~6 h (on AC and non-metered connections only, catching up after suspend), applied on reboot. A desktop notification says when one is ready, and another warns if the running image is over 14 days old |
+| Updates | `katze-update.timer`: looks for a new image every ~6 h without downloading it (catching up after suspend). A desktop notification offers the download, with its size, and nothing is fetched until you press **Download**; another says when it is ready, applied on reboot, and another warns if the running image is over 14 days old |
 
 ## Layout
 
@@ -193,7 +193,7 @@ On a machine running the image, `vm-up` always uses VNC: the image's QEMU, there
 - **Restarting:** use `sudo reboot` and `sudo poweroff` inside the VM. Closing the QEMU window is like pulling the plug.
 - **Sound:** `vm-up` plays through the host, with no microphone input, where QEMU has PipeWire sound. Not on a machine running the image.
 - **Copying files and text:** run `sudo systemctl enable --now sshd` and `sudo firewall-cmd --add-service=ssh` in the VM (the default firewall zone does not let SSH in, and the second command lasts until the VM restarts), then `mise run vm-ssh` (or `ssh -p 2222 yasmany@localhost`) and `scp -P 2222` from the host.
-- **Updates in the VM:** the disk points at `localhost/<image>:latest`, so `katze-update.service` fails until you run `sudo bootc switch ghcr.io/ysantalla/<image>:latest`.
+- **Updates in the VM:** the disk points at `localhost/<image>:latest`, so `katze-update.service` fails, and no update is offered, until you run `sudo bootc switch ghcr.io/ysantalla/<image>:latest`.
 - **`--gl`:** gives the VM OpenGL for testing GPU compositing, but no Vulkan. It froze the desktop once, with Plasma and KWin using most of the CPU, so leave it off unless you need it. Do not trust the `Video Decode` line in `chrome://gpu` here: nothing shows video really decoding in hardware.
 - **On a machine already running the image:** `vm-up` runs with VNC, as above. `mise run vm-incus <image>` is the other way, which boots the same disk as the Incus VM `<image>-test`. Enter it with SSH or `incus console`. Its screen needs a viewer: see `docs/vm-viewers.md`. After rebuilding the disk, erase the VM with `incus delete -f <image>-test`.
 - **What a VM cannot test:** it has no Intel GPU, so `vainfo` fails there on either image. An Incus VM inside this VM is slow, and its agent may take more than a minute to start.
@@ -366,7 +366,24 @@ gputop                         # xps16-da16260: GPU use per application
 nvtop                          # GPU load, clock, video engines and memory, with graphs
 ```
 
-When `katze-update.timer` downloads an update, a notification shows the version and a **Restart now** button. It never restarts by itself. It leaves the screen after four hours and stays in the notification history, where the button still works, so it is also there with Do Not Disturb on. It comes back at each login and every day at 10:00 until you restart; a newer update replaces it. The button restarts through Plasma, so apps can ask about unsaved work.
+### How an update arrives
+
+Nothing is downloaded until you ask. An image is hundreds of MB, which matters on a connection that drops or charges by the GB.
+
+1. `katze-update.timer` asks the registry every six hours, and ten minutes after a start, whether there is a newer image. That costs a few kB, so it also runs on battery and on a metered connection.
+2. A notification says **Update available**, with the version, the size of the download as bootc gives it, up to five of the changes, and a warning on battery or on a metered connection. It has a **Download** button. Closing it downloads nothing; the next build is offered again.
+3. **Download** starts `katze-update-download.service`, with no password for the user at the screen. A notice with a **Cancel** button says it is running. A connection that drops is tried again five times, a minute apart, and what was already fetched is kept, also after **Cancel**. If it gives up, a notice with **Try again** says so.
+4. When the image is downloaded, a notification shows the version and a **Restart now** button. It never restarts by itself, and any restart or shutdown applies the image. While it waits, newer builds are not offered: one download per restart.
+
+Each notice leaves the screen after four hours and stays in the notification history, where the button still works, so it is also there with Do Not Disturb on. The one for a downloaded update comes back at each login and every day at 10:00 until you restart. **Restart now** goes through Plasma, so apps can ask about unsaved work.
+
+From a terminal, `sudo systemctl start katze-update-download.service` does what **Download** does, and `sudo bootc upgrade` still works.
+
+To have updates downloaded without asking, as before 2026-12-16 (on AC power and a connection that is not metered only):
+
+```bash
+sudo mkdir -p /etc/katze && echo mode=auto | sudo tee /etc/katze/update.conf
+```
 
 ### When an update does not start
 
@@ -381,7 +398,7 @@ By hand, if it does not, or if the start stops before that (the check only sees 
    sudo bootc rollback
    ```
 
-3. After going back by hand, `katze-update.timer` will download the same update again while it is still what `latest` points at, and a downloaded update is applied at the next start, also after a normal shutdown. Until a newer build is published, follow the build that works by its date:
+3. After going back by hand, the same update is offered again while it is still what `latest` points at: do not download it. To stop the notices until a newer build is published, follow the build that works by its date:
 
    ```bash
    sudo bootc status | grep -m1 Version      # the running one, such as 45.20261212

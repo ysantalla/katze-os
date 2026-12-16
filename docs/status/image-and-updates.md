@@ -43,7 +43,14 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 
 **Starting an image in a VM (`tests/boot-test.sh`), 2026-12-14.** On the XPS, on a copy of the test VM (UEFI, `45.20261209`): "PASS the login screen is up, 24 s after the kernel started", 29 s in all; with a drop-in that makes `plasma-login.service` run `/bin/false`: "no login screen", FAIL, and the journal lines of that unit. In CI, on pull request #113's build: `bootc install to-disk` of the rechunked `base` on the Ubuntu runner, started with BIOS and KVM, PASS 27 s after the kernel started. The whole step, with the copy into root's storage and the install, took 7 min 16 s of a 17 min 50 s job.
 
+**Updates on demand (2026-12-16), written on the XPS, not built or run from an image yet.** `katze-update.timer` now only runs `bootc upgrade --check`, and `katze-update-download.service` downloads when the notice's Download button asks. What was checked while writing it:
+- `tests/smoke.sh`'s `update_state_follows`, run against the checkout with `bootc`, `skopeo` and `rpm-ostree` replaced: the states for nothing new, a newer digest, a download that runs, fails and is reset by the next check, a staged image, and a digest in `bad`; and the download giving up after its attempts.
+- On the XPS, image `45.20261214` (bootc 1.17.1, polkit 127), `pkcheck --action-id org.freedesktop.login1.reboot` from a transient user service answers yes, so polkit takes a user service for the active local session, which `50-katze-update.rules` asks for. The rule itself was not loaded.
+- bootc's binary has the strings `Update available for:`, `Added layers:` and `cachedUpdate`, which `update-check.sh` and `update-state.sh` read. `sudo bootc upgrade --check` was not run, so the exact lines are from bootc's source as remembered.
+
 ## Not tested yet
+
+- Updates on demand, all of it on a machine: what `bootc upgrade --check` prints and leaves in `bootc status` (`cachedUpdate`) on a real update, the size in the notice, the change list from the image's label (CI has not built one with it), the Download, Cancel and Try again buttons through polkit, a download cut in the middle going on from its layers, `mode=auto`, and the notice's text.
 
 - A build that fails in the VM step for a real reason: only the script's own FAIL was seen, locally.
 - The `upstream-age` job of `build.yml`: it only runs on `main`. Its age calculation gave 3 days by hand on 2026-12-14.
