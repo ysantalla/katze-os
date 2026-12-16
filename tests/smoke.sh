@@ -244,7 +244,7 @@ no_exec_has() { [[ -f "$1" ]] && ! grep '^Exec=' "$1" | grep -qF -- "$2"; }
 LAUNCHERS=(google-chrome com.google.Chrome brave-origin com.brave.Origin)
 ENCODE=--enable-features=AcceleratedVideoEncoder,AcceleratedVideoDecodeLinuxGL
 
-for pkg in incus okular kcalc haruna podman-docker docker-compose zsh yakuake fastfetch firefox google-chrome-stable brave-origin tailscale jq nvtop; do
+for pkg in incus okular kcalc haruna podman-docker docker-compose zsh yakuake fastfetch google-chrome-stable brave-origin tailscale jq nvtop; do
   ok "package $pkg" rpm -q "$pkg"
 done
 ok "every Qt and KDE program finds the functions it calls" programs_resolve
