@@ -70,7 +70,7 @@ zsh_finds_user_programs() {
 units_are_valid() {
   local out
   command -v systemd-analyze >/dev/null || return 1
-  out=$(cd /usr/lib/systemd/system && systemd-analyze verify katze-flatpaks.service katze-setup.service katze-boot-check.service katze-update.service katze-update.timer 2>&1)
+  out=$(cd /usr/lib/systemd/system && systemd-analyze verify katze-flatpaks.service katze-setup.service katze-boot-check.service katze-update.service katze-update-download.service katze-update.timer 2>&1)
   ! grep -qE 'katze-(flatpaks|setup|boot-check|update)\.' <<<"$out"
 }
 user_units_are_valid() { local out; command -v systemd-analyze >/dev/null || return 1; out=$(systemd-analyze --user verify /usr/lib/systemd/user/katze-* 2>&1); ! grep -q katze- <<<"$out"; }
@@ -151,6 +151,38 @@ update_changes() {
   [[ "$(/usr/libexec/katze/update-changes.sh "$dir/running" "$dir/new")" == "• Third change" ]] &&
     [[ -z "$(/usr/libexec/katze/update-changes.sh "$dir/running" "$dir/running")" ]] &&
     [[ -z "$(/usr/libexec/katze/update-changes.sh "$dir/running" "$dir/missing")" ]]
+}
+# update-state.sh and update-download.sh with bootc replaced: what the desktop is told for each
+# thing bootc reports, and a download that fails is tried again before it gives up
+update_state_follows() {
+  local d
+  d=$(mktemp -d)
+  mkdir "$d/bin" "$d/boot"
+  # shellcheck disable=SC2016 # the stubs expand these, not this script
+  {
+    printf '#!/bin/bash\nif [[ $1 == status ]]; then cat "$FAKE/status.json"; else echo "bootc $*" >>"$FAKE/calls"; exit 1; fi\n' >"$d/bin/bootc"
+    printf '#!/bin/bash\nexit 1\n' >"$d/bin/skopeo"
+    printf '#!/bin/bash\necho "{\\"deployments\\":[]}"\n' >"$d/bin/rpm-ostree"
+  }
+  chmod +x "$d"/bin/*
+  run() { FAKE=$d KATZE_RUN_DIR=$d/run KATZE_BOOT_DIR=$d/boot KATZE_UPDATE_PAUSE=0 KATZE_UPDATE_ATTEMPTS=3 PATH=$d/bin:$PATH "$@" >/dev/null 2>&1; }
+  says() { # says <staged version, or none> <digest in the registry> <event, or ""> <expected state and version>
+    local staged=null
+    [[ $1 == none ]] || staged="{\"image\":{\"version\":\"$1\"}}"
+    printf '{"status":{"staged":%s,"booted":{"image":{"imageDigest":"running"},"cachedUpdate":{"imageDigest":"%s","version":"2","image":{"image":"registry.invalid/image:latest"}}}}}' \
+      "$staged" "$2" >"$d/status.json"
+    run /usr/libexec/katze/update-state.sh ${3:+"$3"} || return 1
+    [[ "$(cat "$d/run/update-state" 2>/dev/null) $(cat "$d/run/update-version" 2>/dev/null)" == "$4" ]]
+  }
+  says none running "" " " && says none new "" "available 2" && says none new downloading "downloading 2" &&
+    says none new failed "failed 2" && says none new "" "available 2" || return 1
+  # The download: three attempts, then it says so
+  ! run /usr/libexec/katze/update-download.sh && [[ "$(grep -c '^bootc upgrade$' "$d/calls")" == 3 ]] &&
+    [[ "$(cat "$d/run/update-state")" == failed ]] || return 1
+  # A downloaded image is ready whatever else is said, and one that did not start here is not offered
+  says 3 newer failed "ready 3" && says none running "" "none " || return 1
+  echo new >"$d/boot/bad"
+  says none new "" "none " && says none newer "" "available 2"
 }
 # What a user with an empty home reads, with the config path Plasma's session sets
 kde_default() { # kde_default <file> <group> <key> <expected prefix>
@@ -417,7 +449,14 @@ ok "Dark Mode switches to Katze Dark" kde_default kdeglobals KDE DefaultDarkLook
 ok "Dark Mode switches back to Katze Light" kde_default kdeglobals KDE DefaultLightLookAndFeel katze-light
 ok "Slack launcher forwards links" all_exec_have /usr/share/katze/applications/com.slack.Slack.desktop "--file-forwarding com.slack.Slack"
 ok "update notification restarts through Plasma" grep -q 'org.kde.Shutdown' /usr/libexec/katze/update-notify.sh
-ok "update notification leaves the screen by itself" grep -q '"Restart now" 0 "[$]ON_SCREEN"' /usr/libexec/katze/update-notify.sh
+ok "update notification leaves the screen by itself" grep -q '2 "[$]key" "[$]label" 0 "[$]on_screen"' /usr/libexec/katze/update-notify.sh
+ok "the timer only checks for an update" sh -c 'grep -q "bootc upgrade --check" /usr/libexec/katze/update-check.sh && ! grep -q "bootc upgrade" /usr/lib/systemd/system/katze-*'
+ok "nothing starts the download but the notice, or mode=auto" test "$(grep -l "start --no-block" /usr/libexec/katze/*.sh | tr "\n" " ")" = "/usr/libexec/katze/update-check.sh /usr/libexec/katze/update-notify.sh "
+ok "the download is not enabled" not enabled katze-update-download.service
+ok "the user at the screen may start the download" grep -q '"katze-update-download.service"' /usr/share/polkit-1/rules.d/50-katze-update.rules
+ok "users can read the download rule" test "$(stat -c %a /usr/share/polkit-1/rules.d/50-katze-update.rules)" = 644
+ok "the update states follow bootc, and a download is tried again" update_state_follows
+ok "only a downloaded update is reminded of every day" grep -qx 'Unit=katze-update-remind.service' /usr/lib/systemd/user/katze-update-announce.timer
 ok "update notification waits without notify-send, so it stays in the history" sh -c '! grep -q "^[^#]*notify-send" /usr/libexec/katze/update-notify.sh'
 ok "a newer update replaces an open notification" grep -qx 'Unit=katze-update-announce.service' /usr/lib/systemd/user/katze-update-notify.path
 ok "no sub-pixel text in fontconfig" not test -e /etc/fonts/conf.d/10-sub-pixel-rgb-for-kde.conf

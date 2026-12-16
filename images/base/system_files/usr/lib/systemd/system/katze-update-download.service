@@ -1,0 +1,12 @@
+[Unit]
+Description=katze-os: download the new image (applied on the next restart)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# Started by hand, from the update notice (50-katze-update.rules), so it also runs on battery
+# and on a metered connection. A stalled download would otherwise block every later one
+# until a restart; a slow one that hits this limit goes on from its layers the next time.
+TimeoutStartSec=6h
+ExecStart=/usr/libexec/katze/update-download.sh

@@ -72,7 +72,9 @@ systemctl --global enable podman.socket
 # Quiet the "Emulate Docker CLI" line podman-docker prints on every command
 touch /etc/containers/nodocker
 
-# Per-user: announces a downloaded update at login, when one arrives, and once a day
+# Per-user: offers a new image and its download, says when it is ready, at login and when that
+# changes, and reminds of a downloaded one once a day. The download itself
+# (katze-update-download.service) is only started from that notice, so it is not enabled.
 systemctl --global enable \
   katze-update-notify.service \
   katze-update-notify.path \
