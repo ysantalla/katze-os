@@ -1,6 +1,6 @@
 [Unit]
 Description=katze-os: show the update notice, replacing one that is still open
-ConditionPathExists=/run/katze/update-pending
+ConditionPathExists=/run/katze/update-state
 After=graphical-session.target
 PartOf=graphical-session.target
 

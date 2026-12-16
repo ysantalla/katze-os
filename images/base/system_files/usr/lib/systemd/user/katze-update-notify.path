@@ -1,9 +1,9 @@
 [Unit]
-Description=katze-os: watch for a downloaded system update
+Description=katze-os: watch for news about a system update
 PartOf=graphical-session.target
 
 [Path]
-PathChanged=/run/katze/update-pending
+PathChanged=/run/katze/update-state
 # Not katze-update-notify.service itself: a newer version has to replace an open notice
 Unit=katze-update-announce.service
 

@@ -1,6 +1,6 @@
 [Unit]
-Description=katze-os: announce a downloaded system update
-ConditionPathExists=/run/katze/update-pending
+Description=katze-os: say what is known about a system update
+ConditionPathExists=/run/katze/update-state
 After=graphical-session.target
 PartOf=graphical-session.target
 

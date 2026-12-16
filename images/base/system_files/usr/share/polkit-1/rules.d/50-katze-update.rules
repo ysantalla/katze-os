@@ -1,0 +1,13 @@
+// The update notice's Download and Cancel buttons (update-notify.sh) start and stop
+// katze-update-download.service without a password, for the user at the screen. That unit
+// takes no argument and only downloads the image this machine follows, whose signature bootc
+// checks; the next restart applies it. rpm-ostree's own rules give the same users its upgrade.
+polkit.addRule(function(action, subject) {
+    if (action.id == "org.freedesktop.systemd1.manage-units" &&
+        action.lookup("unit") == "katze-update-download.service" &&
+        (action.lookup("verb") == "start" || action.lookup("verb") == "stop") &&
+        subject.active == true &&
+        subject.local == true) {
+            return polkit.Result.YES;
+    }
+});

@@ -1,0 +1,12 @@
+[Unit]
+Description=katze-os: show the notice of a downloaded update again
+ConditionPathExists=/run/katze/update-state
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=oneshot
+# Only an update that waits for a restart comes back every day. One that is on offer is said
+# once: the user has seen it and decides when to download.
+ExecCondition=/usr/bin/grep -qx ready /run/katze/update-state
+ExecStart=/usr/bin/systemctl --user --no-block restart katze-update-notify.service

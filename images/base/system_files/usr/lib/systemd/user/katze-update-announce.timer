@@ -3,9 +3,10 @@ Description=katze-os: remind of a downloaded system update once a day
 
 [Timer]
 # Wall-clock, so suspended time counts, and Persistent catches up after a missed run.
-# Nothing happens without a downloaded update (ConditionPathExists in the service).
+# Nothing happens without a downloaded update (ExecCondition in the service).
 OnCalendar=*-*-* 10:00:00
 Persistent=true
+Unit=katze-update-remind.service
 
 [Install]
 WantedBy=timers.target

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The first time an image starts: does the login screen come up? If it does not, go back to
 # the image that ran before and restart, and remember this one so it is not downloaded again
-# (update-allowed.sh). An image that has shown its login screen once is not checked again:
+# (update-state.sh). An image that has shown its login screen once is not checked again:
 # what breaks it later is not in the image.
 #
 # Written after 2026-12-14, when an image with KDE half upgraded stopped at a black screen
