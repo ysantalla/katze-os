@@ -387,6 +387,9 @@ for copy in image home; do
   ok "Plasma finds Katze's Trash ($copy copy)" lookup_is "$copy" user-trash '*/katze-mono/apps/scalable/user-trash.svg'
 done
 # A new application of the image with no glyph of its own shows up here: give it an alias
+# Named here, so a failure below says which ones
+python3 /usr/libexec/katze/katze-mono.py --report --only initial 2>/dev/null | grep '^initial ' || true
+python3 /usr/libexec/katze/katze-mono.py --report --only generic 2>/dev/null | grep '^generic ' || true
 ok "no application is left with its initial for an icon" test -z "$(python3 /usr/libexec/katze/katze-mono.py --report --only initial 2>/dev/null | grep '^initial ')"
 ok "no application is left with its category's icon" test -z "$(python3 /usr/libexec/katze/katze-mono.py --report --only generic 2>/dev/null | grep '^generic ')"
 ok "icon generator draws its preview" python3 /usr/libexec/katze/katze-mono.py --all-aliases --preview /tmp/katze-preview.svg
