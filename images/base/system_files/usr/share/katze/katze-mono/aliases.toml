@@ -57,6 +57,9 @@
 
 # Development
 "debug-run" = "debug-run"
+"kdebugsettings" = "debug-run"     # KDebugSettings has its own icon name since KDE Gear 26.12
+# Fedora Account Settings, of upstream's Remix base (2026-12-15), whose generic logos have no such icon
+"fedora-logo-icon" = "user-identity"
 
 # Remote access and networks
 "krdc" = "screen-share-line"
@@ -254,6 +257,8 @@ glyphs = [
 "kmenuedit" = "#8f6fb8"
 "tools-report-bug" = "#da4453"
 "debug-run" = "#b8693d"            # KDebugSettings
+"kdebugsettings" = "#b8693d"
+"fedora-logo-icon" = "#51a2da"     # Fedora's blue
 "org.kde.isoimagewriter" = "#6c8cd5"
 "krfb" = "#178f79"
 "start-here-kde-plasma" = "#34aae8" # Welcome Center, in Katze's blue

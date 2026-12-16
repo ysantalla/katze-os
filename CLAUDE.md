@@ -26,7 +26,7 @@ The layering is strict: **`base` contains nothing hardware-specific**, and machi
 
 ### What each layer provides
 
-**From `kinoite-main` (upstream, not ours):** KDE Plasma, full ffmpeg codecs, Podman, Flathub, bootc.
+**From `kinoite-main` (upstream, not ours):** KDE Plasma, full ffmpeg codecs, Podman, Flathub, bootc. Since 2026-12-15 Universal Blue builds it on Fedora's Remix images (`quay.io/fedora-remix-atomic-desktops-preview`, its pull request #3187) instead of `fedora-ostree-desktops`: generic logos, and no Firefox, Fedora backgrounds or browser presets. The owner accepted that on 2026-12-16 ("me gustan sus cambios"), so Firefox is not added back: the browsers are Brave Origin and Chrome.
 
 **`base` adds:**
 - **Incus:** system containers and KVM virtual machines (`incus launch ... --vm`). The `incus` RPM does not pull in QEMU, so `packages.txt` adds it, and Incus VMs need `qemu-device-display-virtio-vga`. The `katze-incus` firewalld zone only gives instances DHCP and DNS, so they cannot reach the host's other ports, and the `katze-incus-out` policy lets them reach other networks. The `katze-incus-private` policy runs before it and rejects private addresses (RFC 1918, Tailscale's 100.64.0.0/10, link-local, IPv6 unique local), so an instance reaches the internet but not the local network or the tailnet. Tested in a VM on 2026-11-21 and 2026-11-24 with containers and IPv4 only: Incus VMs, IPv6 and a real tailnet are untested.
@@ -496,6 +496,8 @@ Three so far: `audit-fixes` (#19), `audit-round-2` (#21), and a security review 
 **Update notice and pinned downloads (2026-12-09):** the update notice stays a normal notification, not a critical one, which would show through Do Not Disturb during a call; it is already in the history and comes back every day. `pins.yml` keeps opening an issue and no pull requests (#105, closed): that needs Actions allowed to create pull requests, write access to the code and a personal token for their checks, for four downloads that `mise run pin` moves and that are worth trying by hand.
 
 **Updates on demand (2026-12-16):** the timer only looks for a new image, and the download starts from the notice's Download button, since downloading every daily build by itself does not suit connections that drop or charge by the GB. The owner chose this over stricter conditions for the automatic download, over one button that downloads and restarts, and over a Plasma widget. The download needs no password, the default is to ask on every machine, and an available update is said once per version.
+
+**Upstream's Remix base (2026-12-16):** the image follows `kinoite-main` onto Fedora's Remix images as it is, without Firefox and with generic logos. Nothing of Fedora's that it dropped is added back unless the owner asks.
 
 **Pending:**
 - The open questions in `docs/secrets-and-devbox.md`, section 10: password manager, a FIDO2 key, IAM Identity Center, which projects keep their development credentials in Parameter Store, and cloned or mounted code in project containers.

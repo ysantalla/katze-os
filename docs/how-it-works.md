@@ -11,7 +11,7 @@ Each image is built on top of the one before. A machine runs only the last one.
 ```mermaid
 flowchart TB
     F["Fedora Kinoite 45<br/>KDE Plasma, rpm-ostree, bootc"]
-    U["kinoite-main (Universal Blue)<br/>full ffmpeg codecs, Podman, Flathub,<br/>Firefox, Intel VA-API drivers"]
+    U["kinoite-main (Universal Blue)<br/>full ffmpeg codecs, Podman, Flathub,<br/>Intel VA-API drivers"]
     B["base (ours)<br/>everything that is not hardware-specific"]
     X["xps16-da16260 (ours)<br/>only what the Dell XPS 16 needs"]
     M(["The XPS runs<br/>ghcr.io/ysantalla/xps16-da16260:latest"])
