@@ -48,6 +48,10 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 - On the XPS, image `45.20261214` (bootc 1.17.1, polkit 127), `pkcheck --action-id org.freedesktop.login1.reboot` from a transient user service answers yes, so polkit takes a user service for the active local session, which `50-katze-update.rules` asks for. The rule itself was not loaded.
 - bootc's binary has the strings `Update available for:`, `Added layers:` and `cachedUpdate`, which `update-check.sh` and `update-state.sh` read. `sudo bootc upgrade --check` was not run, so the exact lines are from bootc's source as remembered.
 
+**The update check on the XPS (`45.20261220`, read on 2026-12-24):** `katze-update.timer` ran every six hours and `bootc upgrade --check` found each new image, with the lines `update-check.sh` reads (`Added layers:     75    Size: 2.0 GB`). `/run/katze` had `available`, the version, the size and two changes from the image's label. But `katze-update.service` ended with status 2 each time: without `/etc/katze/update.conf`, `sed` fails and `pipefail` ends the script, after the state is written. Fixed, with a test in `tests/smoke.sh` (`update_check_runs`) that passes with the fix and fails with the script of before, both run on the XPS with the commands replaced; not run from an image yet.
+
+**What an update downloads, from the manifests on GHCR (2026-12-24):** 2.0 GB from `45.20261220` to `45.20261224`, and between two builds in a row 800 MB (2026-12-22) to 1.8 GB. Two layers are new in every build: the XPS's own (398 MB) and `base`'s last one (316 MB, the initramfs and what no package owns).
+
 ## Not tested yet
 
 - Updates on demand, all of it on a machine: what `bootc upgrade --check` prints and leaves in `bootc status` (`cachedUpdate`) on a real update, the size in the notice, the change list from the image's label (CI has not built one with it), the Download, Cancel and Try again buttons through polkit, a download cut in the middle going on from its layers, `mode=auto`, and the notice's text.
