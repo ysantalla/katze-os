@@ -98,6 +98,18 @@ else
   echo "::warning::the lock screen's fingerprint text changed: it still mentions the fingerprint reader"
 fi
 
+# 9. What is pinned and not from an RPM gets a layer of its own in the published image, which only
+# changes with its version (.github/scripts/rechunk.sh). Otherwise it goes with everything else that
+# no package owns, which is new in every build: 170 MB more to download each time.
+component() { # component <layer name> <path>...
+  local name=$1
+  shift
+  setfattr -n user.component -v "$name" "$@"
+}
+component katze-openvino /usr/lib/openvino-genai /usr/share/licenses/openvino-genai
+component katze-voxtype /usr/bin/voxtype
+component katze-face-models /usr/share/katze/face
+
 # Next steps for this machine go here, one at a time. CLAUDE.md section 10 has the roadmap
 # and docs/xps16-checklist.md what to check on the machine first.
 
