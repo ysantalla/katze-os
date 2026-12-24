@@ -168,7 +168,8 @@ jobs:
           podman tag "$image" "localhost/$IMAGE:raw"
           .github/scripts/rechunk.sh "localhost/$IMAGE:raw" "$PREVIOUS" "$RUNNER_TEMP/oci/$IMAGE"
           podman rmi "$image" "localhost/$IMAGE:latest" "localhost/$IMAGE:$VERSION-$BUILD_DATE" "localhost/$IMAGE:raw"
-          skopeo copy -q "oci:$RUNNER_TEMP/oci/$IMAGE" "containers-storage:$image"
+          # Ubuntu only lets podman make the user namespace that writing to its storage needs
+          podman unshare skopeo copy -q "oci:$RUNNER_TEMP/oci/$IMAGE" "containers-storage:$image"
           podman image prune -f
           podman run --rm --network=none "$image" bootc container lint
           df -h /
@@ -239,7 +240,7 @@ jobs:
           image="localhost/$IMAGE:$VERSION"
           .github/scripts/rechunk.sh "$image" "$PREVIOUS" "$RUNNER_TEMP/oci/$IMAGE"
           podman rmi "$image"
-          skopeo copy -q "oci:$RUNNER_TEMP/oci/$IMAGE" "containers-storage:$image"
+          podman unshare skopeo copy -q "oci:$RUNNER_TEMP/oci/$IMAGE" "containers-storage:$image"
           podman run --rm --network=none "$image" bootc container lint
           df -h /
 
