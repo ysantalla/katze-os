@@ -49,6 +49,8 @@ jobs:
         run: shellcheck .github/scripts/*.sh tests/*.sh images/*/build_files/*.sh images/*/build_files/*/build.sh images/*/system_files/usr/libexec/katze/*.sh images/*/system_files/usr/lib/tuned/profiles/*/script.sh images/base/system_files/usr/bin/zed
       - name: Python parses
         run: git ls-files -z '*.py' | xargs -0 python3 -c "import ast, sys; [ast.parse(open(f).read(), f) for f in sys.argv[1:]]"
+      - name: shellcheck, the XPS's commands
+        run: shellcheck images/xps16-da16260/system_files/usr/bin/*
       - name: TOML
         run: python3 -c "import tomllib; tomllib.load(open('mise.toml','rb')); tomllib.load(open('bib/config.example.toml','rb'))"
       - name: Every image locks packages the same way

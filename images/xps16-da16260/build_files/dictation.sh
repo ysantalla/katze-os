@@ -21,6 +21,16 @@ curl -fsSL --retry 3 -o "$work/voxtype" \
 echo "${VOXTYPE_SHA256}  $work/voxtype" | sha256sum -c -
 install -Dm0755 "$work/voxtype" /usr/bin/voxtype
 
+# The window that "History" in its tray menu opens (GTK 4, which kinoite-main ships).
+# Voxtype looks for it next to itself, not in /usr/lib/voxtype
+VOXTYPE_WINDOW_SHA256=70fc9eeadb484a900bb7c5a21cdbc8a9d7cdfc1f7449bc857611e38aff8091e1
+curl -fsSL --retry 3 -o "$work/voxtype-window" \
+  "https://github.com/peteonrails/voxtype/releases/download/v${VOXTYPE_VERSION}/voxtype-${VOXTYPE_VERSION}-linux-x86_64-meetings-gtk4"
+echo "${VOXTYPE_WINDOW_SHA256}  $work/voxtype-window" | sha256sum -c -
+install -Dm0755 "$work/voxtype-window" /usr/bin/voxtype-meetings-gtk4
+# In the layer of the image that only changes with Voxtype
+setfattr -n user.component -v katze-voxtype /usr/bin/voxtype-meetings-gtk4
+
 curl -fsSL --retry 3 -o "$work/openvino.tar.gz" \
   "https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/${OPENVINO_DIR}/linux/openvino_genai_ubuntu24_${OPENVINO_VERSION}_x86_64.tar.gz"
 echo "${OPENVINO_SHA256}  $work/openvino.tar.gz" | sha256sum -c -

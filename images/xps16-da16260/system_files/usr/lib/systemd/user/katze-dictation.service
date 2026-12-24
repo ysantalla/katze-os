@@ -10,9 +10,13 @@ ConditionUser=!@system
 
 [Service]
 Environment=LD_LIBRARY_PATH=/usr/lib/openvino-genai/runtime/lib/intel64
+# Dictation works without it, only Voxtype's menu does not
+ExecStartPre=-/usr/libexec/katze/dictation-config.sh
 ExecStart=/usr/bin/voxtype -q daemon
 Restart=on-failure
 RestartSec=5
 
 [Install]
+# The name that Voxtype's settings restart after a change
+Alias=voxtype.service
 WantedBy=graphical-session.target

@@ -1,4 +1,5 @@
-# Katze's defaults for voice dictation. A ~/.config/voxtype/config.toml replaces this whole file.
+# Katze's defaults for voice dictation. A ~/.config/voxtype/config.toml replaces this whole file:
+# dictation-config.sh makes it as a copy of this one, which follows the image until it is changed.
 engine = "openvino"
 state_file = "auto"
 
