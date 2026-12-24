@@ -102,6 +102,41 @@ screen_off_after() { # screen_off_after <power state> <seconds>
   [[ "$(HOME=$(mktemp -d) XDG_CONFIG_DIRS=/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg \
     kreadconfig6 --file powerdevilrc --group "$1" --group Display --key TurnOffDisplayIdleTimeoutSec)" == "$2" ]]
 }
+# The panel's refresh rate with a kscreen-doctor that answers for a 120 Hz panel and notes what it is asked
+screen_rate_follows_power() {
+  local dir
+  dir=$(mktemp -d)
+  cat >"$dir/kscreen-doctor" <<'EOF'
+#!/usr/bin/env bash
+if [[ $1 == -j ]]; then
+  id=$(cat "$(dirname "$0")/mode")
+  echo '{"outputs":[{"name":"eDP-1","type":7,"enabled":true,"currentModeId":"'"$id"'","modes":[
+    {"id":"1","name":"3200x2000@120","refreshRate":120,"size":{"width":3200,"height":2000}},
+    {"id":"2","name":"3200x2000@60","refreshRate":60,"size":{"width":3200,"height":2000}},
+    {"id":"3","name":"1600x1200@60","refreshRate":59.87,"size":{"width":1600,"height":1200}}]},
+    {"name":"DP-1","type":14,"enabled":true,"currentModeId":"1","modes":[
+    {"id":"1","name":"3840x2160@144","refreshRate":144,"size":{"width":3840,"height":2160}},
+    {"id":"2","name":"3840x2160@60","refreshRate":60,"size":{"width":3840,"height":2160}}]}]}'
+else
+  [[ $1 == output.eDP-1.mode.* ]] || exit 1
+  echo "${1##*.}" >"$(dirname "$0")/mode"
+fi
+EOF
+  chmod +x "$dir/kscreen-doctor"
+  rate() { PATH=$dir:$PATH XDG_STATE_HOME=$dir /usr/libexec/katze/screen-rate.py "$1" >/dev/null && cat "$dir/mode"; }
+  echo 1 >"$dir/mode"
+  [[ $(rate battery) == 2 && $(rate battery) == 2 && $(rate ac) == 1 && $(rate ac) == 1 ]] || return 1
+  # A mode the user chose on battery stays on AC
+  [[ $(rate battery) == 2 ]] && echo 3 >"$dir/mode" && [[ $(rate ac) == 3 ]]
+}
+power_state_runs() { # power_state_runs <power state> <argument>
+  [[ "$(HOME=$(mktemp -d) XDG_CONFIG_DIRS=/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg \
+    kreadconfig6 --file powerdevilrc --group "$1" --group RunScript --key ProfileLoadCommand)" == "/usr/libexec/katze/screen-rate.py $2" ]]
+}
+power_state_profile() { # power_state_profile <power state> <profile>
+  [[ "$(HOME=$(mktemp -d) XDG_CONFIG_DIRS=/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg \
+    kreadconfig6 --file powerdevilrc --group "$1" --group Performance --key PowerProfile)" == "$2" ]]
+}
 opens_images_with() { [[ "$(XDG_CURRENT_DESKTOP=KDE gio mime "$1" 2>/dev/null | head -1)" == *"$2"* ]]; }
 # The user's copy of the theme, written at login, must declare what only the image's copy has,
 # or Plasma shortens "folder-documents" to this theme's "folder"
@@ -502,6 +537,13 @@ case "$name" in
     ok "platform profiles reach each handler" platform_profile_works
     ok "the screen turns off after 3 minutes on AC" screen_off_after AC 180
     ok "the screen turns off after 2 minutes on battery" screen_off_after Battery 120
+    ok "the panel goes to 60 Hz on battery and back on AC" screen_rate_follows_power
+    ok "PowerDevil lowers the panel's rate on battery" power_state_runs Battery battery
+    ok "PowerDevil lowers the panel's rate on a low battery" power_state_runs LowBattery battery
+    ok "PowerDevil restores the panel's rate on AC" power_state_runs AC ac
+    ok "the power profile is performance on AC" power_state_profile AC performance
+    ok "the power profile is balanced on battery" power_state_profile Battery balanced
+    ok "the power profile is balanced on a low battery" power_state_profile LowBattery balanced
     for pkg in python3-gobject-base gstreamer1-plugins-bad-free libcamera-gstreamer pipewire-gstreamer; do
       ok "package $pkg" rpm -q "$pkg"
     done

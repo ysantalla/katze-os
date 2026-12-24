@@ -52,6 +52,24 @@ display Battery DimDisplayIdleTimeoutSec 60
 display Battery TurnOffDisplayIdleTimeoutSec 120
 grep -q '^TurnOffDisplayIdleTimeoutSec=180$' /etc/xdg/powerdevilrc
 
+# 4b. The panel at 60 Hz on battery and back on AC (screen-rate.py says why). PowerDevil runs the
+# command when it enters each power state; it is a default too, shown in Power Management as the
+# script to run, where a user can take it out.
+for state in AC:ac Battery:battery LowBattery:battery; do
+  kwriteconfig6 --file /etc/xdg/powerdevilrc --group "${state%:*}" --group RunScript \
+    --key ProfileLoadCommand "/usr/libexec/katze/screen-rate.py ${state#*:}"
+done
+grep -qx 'ProfileLoadCommand=/usr/libexec/katze/screen-rate.py battery' /etc/xdg/powerdevilrc
+
+# 4c. Performance on AC and balanced on battery, by itself (the owner, 2026-12-23): before, the profile
+# picked in the applet stayed when the charger left, and performance on battery emptied it fast.
+# PowerDevil sets it when it enters each power state, and the applet still changes it until the next one.
+for state in AC:performance Battery:balanced LowBattery:balanced; do
+  kwriteconfig6 --file /etc/xdg/powerdevilrc --group "${state%:*}" --group Performance \
+    --key PowerProfile "${state#*:}"
+done
+grep -qx 'PowerProfile=performance' /etc/xdg/powerdevilrc
+
 # 5. The internal camera, offered from our own process (camera.py)
 systemctl --global enable katze-camera.service
 
