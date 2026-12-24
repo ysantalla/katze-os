@@ -278,11 +278,23 @@ jobs:
       - name: Push to the staging tag
         id: push
         if: inputs.push
-        uses: redhat-actions/push-to-registry@94ade333c38ecc0e60e94785125d9a52ca423b37 # v3.0.0
-        with:
-          image: ${{ steps.build.outputs.image }}
-          tags: staging
-          registry: ${{ steps.meta.outputs.registry }}
+        env:
+          IMAGE: ${{ inputs.image }}
+          REGISTRY: ${{ steps.meta.outputs.registry }}
+        # GHCR answers 503 now and then: on 2026-12-18 one of them left the XPS without that day's
+        # image. The layers already there are not sent again.
+        run: |
+          for attempt in 1 2 3 4; do
+            if podman push --digestfile "$RUNNER_TEMP/digest" "localhost/$IMAGE:staging" "docker://$REGISTRY/$IMAGE:staging"; then
+              digest=$(cat "$RUNNER_TEMP/digest")
+              [[ "$digest" == sha256:* ]]
+              echo "digest=$digest" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::warning::push attempt $attempt of 4 failed"
+            (( attempt == 4 )) || sleep $(( attempt * 30 ))
+          done
+          exit 1
 
   # Only this job gets the signing key, and it runs nothing from the image: it signs the
   # digest the build pushed, and moves the tags machines follow.
