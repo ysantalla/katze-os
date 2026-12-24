@@ -32,7 +32,9 @@ fi
 
 /usr/libexec/katze/update-state.sh
 
-mode=$(sed -n 's/^mode=//p' "$CONF" 2>/dev/null | tail -1)
+# The file is optional, and without it sed's error would end this script (pipefail)
+mode=
+[[ ! -r $CONF ]] || mode=$(sed -n 's/^mode=//p' "$CONF" | tail -1)
 if [[ $mode == auto && "$(cat "$DIR/update-state" 2>/dev/null)" == available ]] &&
   /usr/libexec/katze/update-allowed.sh; then
   systemctl start --no-block "$DOWNLOAD"

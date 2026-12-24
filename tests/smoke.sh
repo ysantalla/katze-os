@@ -71,7 +71,7 @@ units_are_valid() {
   local out
   command -v systemd-analyze >/dev/null || return 1
   out=$(cd /usr/lib/systemd/system && systemd-analyze verify katze-flatpaks.service katze-setup.service katze-boot-check.service katze-update.service katze-update-download.service katze-update.timer 2>&1)
-  ! grep -qE 'katze-(flatpaks|setup|boot-check|update)\.' <<<"$out"
+  ! grep -qE 'katze-(flatpaks|setup|boot-check|update|update-download)\.' <<<"$out"
 }
 user_units_are_valid() { local out; command -v systemd-analyze >/dev/null || return 1; out=$(systemd-analyze --user verify /usr/lib/systemd/user/katze-* 2>&1); ! grep -q katze- <<<"$out"; }
 podman_docker() { [[ "$(docker --version 2>&1)" == "podman version"* ]]; }
@@ -218,6 +218,28 @@ update_state_follows() {
   says 3 newer failed "ready 3" && says none running "" "none " || return 1
   echo new >"$d/boot/bad"
   says none new "" "none " && says none newer "" "available 2"
+}
+# update-check.sh with bootc and systemctl replaced: it ends well without update.conf, which no
+# machine has by default, and only mode=auto starts the download. It failed on every run until 2026-12-24.
+update_check_runs() {
+  local d
+  d=$(mktemp -d)
+  mkdir "$d/bin" "$d/boot"
+  # shellcheck disable=SC2016 # the stubs expand these, not this script
+  {
+    printf '#!/bin/bash\nif [[ $1 == status ]]; then cat "$FAKE/status.json"; else echo "Added layers:     12    Size: 345.6 MB"; fi\n' >"$d/bin/bootc"
+    printf '#!/bin/bash\n[[ $1 == show ]] && echo inactive || echo "systemctl $*" >>"$FAKE/calls"\n' >"$d/bin/systemctl"
+    printf '#!/bin/bash\nexit 1\n' | tee "$d/bin/skopeo" >"$d/bin/busctl"
+    printf '#!/bin/bash\nexit 0\n' >"$d/bin/systemd-ac-power"
+  }
+  chmod +x "$d"/bin/*
+  printf '{"status":{"staged":null,"booted":{"image":{"imageDigest":"running"},"cachedUpdate":{"imageDigest":"new","version":"2","image":{"image":"registry.invalid/image:latest"}}}}}' >"$d/status.json"
+  run() { FAKE=$d KATZE_RUN_DIR=$d/run KATZE_BOOT_DIR=$d/boot KATZE_UPDATE_CONF=$d/update.conf PATH=$d/bin:$PATH /usr/libexec/katze/update-check.sh; }
+  run && [[ "$(cat "$d/run/update-state") $(cat "$d/run/update-size")" == "available 345.6 MB" && ! -e $d/calls ]] || return 1
+  echo mode=ask >"$d/update.conf"
+  run && [[ ! -e $d/calls ]] || return 1
+  echo mode=auto >"$d/update.conf"
+  run && [[ "$(cat "$d/calls")" == "systemctl start --no-block katze-update-download.service" ]]
 }
 # What a user with an empty home reads, with the config path Plasma's session sets
 kde_default() { # kde_default <file> <group> <key> <expected prefix>
@@ -490,6 +512,7 @@ ok "nothing starts the download but the notice, or mode=auto" test "$(grep -l "s
 ok "the download is not enabled" not enabled katze-update-download.service
 ok "the user at the screen may start the download" grep -q '"katze-update-download.service"' /usr/share/polkit-1/rules.d/50-katze-update.rules
 ok "users can read the download rule" test "$(stat -c %a /usr/share/polkit-1/rules.d/50-katze-update.rules)" = 644
+ok "the update check ends well without update.conf, and only mode=auto downloads" update_check_runs
 ok "the update states follow bootc, and a download is tried again" update_state_follows
 ok "only a downloaded update is reminded of every day" grep -qx 'Unit=katze-update-remind.service' /usr/lib/systemd/user/katze-update-announce.timer
 ok "update notification waits without notify-send, so it stays in the history" sh -c '! grep -q "^[^#]*notify-send" /usr/libexec/katze/update-notify.sh'

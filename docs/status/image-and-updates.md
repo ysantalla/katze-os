@@ -48,7 +48,17 @@ Images build, publish and verify with `cosign.pub`, and pull without credentials
 - On the XPS, image `45.20261214` (bootc 1.17.1, polkit 127), `pkcheck --action-id org.freedesktop.login1.reboot` from a transient user service answers yes, so polkit takes a user service for the active local session, which `50-katze-update.rules` asks for. The rule itself was not loaded.
 - bootc's binary has the strings `Update available for:`, `Added layers:` and `cachedUpdate`, which `update-check.sh` and `update-state.sh` read. `sudo bootc upgrade --check` was not run, so the exact lines are from bootc's source as remembered.
 
+**The update check on the XPS (`45.20261220`, read on 2026-12-24):** `katze-update.timer` ran every six hours and `bootc upgrade --check` found each new image, with the lines `update-check.sh` reads (`Added layers:     75    Size: 2.0 GB`). `/run/katze` had `available`, the version, the size and two changes from the image's label. But `katze-update.service` ended with status 2 each time: without `/etc/katze/update.conf`, `sed` fails and `pipefail` ends the script, after the state is written. Fixed, with a test in `tests/smoke.sh` (`update_check_runs`) that passes with the fix and fails with the script of before, both run on the XPS with the commands replaced; not run from an image yet.
+
+**What an update downloads, from the manifests on GHCR (2026-12-24):** 2.0 GB from `45.20261220` to `45.20261224`, and between two builds in a row 800 MB (2026-12-22) to 1.8 GB. Two layers are new in every build: the XPS's own (398 MB) and `base`'s last one (316 MB, the initramfs and what no package owns).
+
+**Why so many layers were new (2026-12-24):** every build log says "Found existing image at target but it's not chunked, will create new image", and no published layer has the `ostree.components` annotation that `--previous-build` reads: `podman push` drops it. So each build made its own layout.
+
+**The new rechunk (`.github/scripts/rechunk.sh`), the same day, on the XPS with two images made from a local `base:45` of 2026-11-26:** the OCI directory has the annotation in every layer. The second image, which only changed one small file, against the first: 2 of 201 layers are new, the commit (9.5 MB) and the one with the initramfs and what no package owns (310 MB). A 30 MB file marked with `user.component` kept its layer. Loaded into podman, the second image passes `bootc container lint`. Not tried there: two images with different packages.
+
 ## Not tested yet
+
+- The XPS's image rechunked: `bootc upgrade` to it from an image that was not, and what an update downloads from the second build on. The first one downloads nearly everything, since the layout is new.
 
 - Updates on demand, all of it on a machine: what `bootc upgrade --check` prints and leaves in `bootc status` (`cachedUpdate`) on a real update, the size in the notice, the change list from the image's label (CI has not built one with it), the Download, Cancel and Try again buttons through polkit, a download cut in the middle going on from its layers, `mode=auto`, and the notice's text.
 
