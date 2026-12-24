@@ -241,6 +241,28 @@ dictation_settings() {
   grep -q 'engine = OpenVino' /tmp/voxtype-config && grep -q 'mode = Paste' /tmp/voxtype-config
 }
 
+dictation_window() { # the window behind "History" in Voxtype's menu finds its libraries
+  local window=/usr/bin/voxtype-meetings-gtk4
+  ! ldd -r "$window" 2>&1 | grep -E 'not found|undefined symbol' || return 1
+  [[ "$("$window" --version)" == *" $(sed -n 's/^voxtype //p' /usr/share/katze/dictation-versions)" ]]
+}
+
+dictation_config() { # a user's copy follows the image's until it is changed, and history can be enabled in it
+  local d copy
+  d=$(mktemp -d)
+  copy=$d/config/voxtype/config.toml
+  cp /etc/voxtype/config.toml "$d/image.toml"
+  run() { HOME=$d XDG_CONFIG_HOME=$d/config XDG_DATA_HOME=$d/data XDG_RUNTIME_DIR=$d KATZE_VOXTYPE_CONFIG=$d/image.toml "$@"; }
+  run /usr/libexec/katze/dictation-config.sh && cmp "$copy" "$d/image.toml" || return 1
+  echo '# newer image' >> "$d/image.toml"
+  run /usr/libexec/katze/dictation-config.sh && cmp "$copy" "$d/image.toml" || return 1
+  run voxtype history enable && grep -qx 'enabled = true' <(sed -n '/^\[history\]/,$p' "$copy") || return 1
+  grep -qx 'engine = "openvino"' "$copy" || return 1
+  cp "$copy" "$d/changed.toml"
+  echo '# newest image' >> "$d/image.toml"
+  run /usr/libexec/katze/dictation-config.sh && cmp "$copy" "$d/changed.toml"
+}
+
 camera_loads() { # imports camera.py, and checks the GStreamer elements it names
   PYTHONDONTWRITEBYTECODE=1 python3 -c '
 import sys
@@ -553,6 +575,10 @@ case "$name" in
     ok "Voxtype runs" voxtype --version
     ok "Voxtype's libraries are complete" dictation_libraries
     ok "Voxtype reads our settings" dictation_settings
+    ok "Voxtype's history window is complete" dictation_window
+    ok "a user's dictation settings follow the image's until changed" dictation_config
+    ok "Settings in Voxtype's menu has its launcher" test -x /usr/bin/voxtype-configure-launcher -a -x /usr/bin/konsole
+    ok "Voxtype's settings can restart dictation" test "$(readlink /etc/systemd/user/voxtype.service)" = /usr/lib/systemd/user/katze-dictation.service
     ok "dictation waits for its model" grep -q '^ConditionPathExists=%h/.*openvino_encoder_model.xml$' /usr/lib/systemd/user/katze-dictation.service
     ok "dictation is enabled" test -L /etc/systemd/user/graphical-session.target.wants/katze-dictation.service
     ok "dictation's versions are recorded" grep -q '^openvino-genai [0-9]' /usr/share/katze/dictation-versions

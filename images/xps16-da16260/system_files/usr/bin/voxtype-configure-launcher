@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# What "Settings..." in Voxtype's tray menu runs: Voxtype's own settings, in Konsole. Voxtype's
+# launcher of the same name also looks for Omarchy's panel and for eight other terminals.
+# In a unit of its own, since the settings restart the dictation service, which would close a window
+# started from it. The unit's name also keeps a second click from opening a second window.
+set -euo pipefail
+
+/usr/libexec/katze/dictation-config.sh
+exec systemd-run --user --quiet --collect --unit=katze-dictation-settings \
+  --description="Katze: voice dictation settings" konsole -e voxtype configure
