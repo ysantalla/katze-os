@@ -133,6 +133,10 @@ power_state_runs() { # power_state_runs <power state> <argument>
   [[ "$(HOME=$(mktemp -d) XDG_CONFIG_DIRS=/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg \
     kreadconfig6 --file powerdevilrc --group "$1" --group RunScript --key ProfileLoadCommand)" == "/usr/libexec/katze/screen-rate.py $2" ]]
 }
+power_state_profile() { # power_state_profile <power state> <profile>
+  [[ "$(HOME=$(mktemp -d) XDG_CONFIG_DIRS=/etc/xdg:/usr/share/kde-settings/kde-profile/default/xdg \
+    kreadconfig6 --file powerdevilrc --group "$1" --group Performance --key PowerProfile)" == "$2" ]]
+}
 opens_images_with() { [[ "$(XDG_CURRENT_DESKTOP=KDE gio mime "$1" 2>/dev/null | head -1)" == *"$2"* ]]; }
 # The user's copy of the theme, written at login, must declare what only the image's copy has,
 # or Plasma shortens "folder-documents" to this theme's "folder"
@@ -537,6 +541,9 @@ case "$name" in
     ok "PowerDevil lowers the panel's rate on battery" power_state_runs Battery battery
     ok "PowerDevil lowers the panel's rate on a low battery" power_state_runs LowBattery battery
     ok "PowerDevil restores the panel's rate on AC" power_state_runs AC ac
+    ok "the power profile is performance on AC" power_state_profile AC performance
+    ok "the power profile is balanced on battery" power_state_profile Battery balanced
+    ok "the power profile is balanced on a low battery" power_state_profile LowBattery balanced
     for pkg in python3-gobject-base gstreamer1-plugins-bad-free libcamera-gstreamer pipewire-gstreamer; do
       ok "package $pkg" rpm -q "$pkg"
     done
