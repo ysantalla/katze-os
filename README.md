@@ -126,7 +126,7 @@ images/
       packages.txt           VA-API driver, measuring tools, the camera relay's GStreamer pieces, NPU and GPU compute, ydotool
     system_files/
       etc/pam.d/, etc/voxtype/  face unlock on the lock screen, dictation settings
-      usr/libexec/katze/     camera.py, dictation-setup.sh, dictation-model.sh, dictation-toggle.sh, platform-profile.sh, thermald-wait.sh
+      usr/libexec/katze/     camera.py, dictation-setup.sh, dictation-config.sh, dictation-model.sh, dictation-toggle.sh, platform-profile.sh, thermald-wait.sh
       usr/lib/systemd/       camera relay, dictation, infrared camera and face unlock units, thermald drop-in
       usr/lib/tuned/profiles/  katze-xps-* power profiles
       usr/share/kglobalaccel/  Meta+H for dictation
@@ -319,7 +319,9 @@ systemctl --user status katze-dictation        # the service, which waits for th
 
 After an update that brings a new Voxtype, OpenVINO or NPU driver, the model is compiled again at login, by itself. A notification says so and another says when it is ready, about four minutes later, and both stay in the notification history. Meta+H answers with a notice until then. The compiled copies from before are removed.
 
-Settings are in `/etc/voxtype/config.toml`; a copy in `~/.config/voxtype/config.toml` replaces it (`dictation-setup.sh gpu` makes one). Measured on this machine with read Spanish: the model got 2 words wrong out of 154, and took about 0.6 s per sentence on the NPU, 0.35 s on the GPU and 3 s on the CPU.
+Settings are in `~/.config/voxtype/config.toml`, a copy of `/etc/voxtype/config.toml` that follows the image until you change it. **Settings...** in the tray menu edits them in Konsole. Leave the engine, the model, `openvino_dir` and the paste mode as they are: the NPU and the accents need them. **Enable History** keeps what you dictate, as plain text in your home directory for 30 days, and **History** shows it.
+
+ Measured on this machine with read Spanish: the model got 2 words wrong out of 154, and took about 0.6 s per sentence on the NPU, 0.35 s on the GPU and 3 s on the CPU.
 
 ### Face unlock (xps16-da16260 only)
 

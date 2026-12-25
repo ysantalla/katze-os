@@ -7,9 +7,9 @@ set -euxo pipefail
 
 VOXTYPE_VERSION=1.3.2
 VOXTYPE_SHA256=aff81e603e7f8b4308d0ecfda1443d266e334489bf01294865a7d7077e621167
-OPENVINO_VERSION=2026.5.0.0
-OPENVINO_SHA256=1c2e87919b5206625ad9d34230743ffd67cea48f0f1e1c46d8838b3a15bc6185
-# Intel keeps 2026.4.1.0 under 2026.4.1 and 2026.5.0.0 under 2026.5
+OPENVINO_VERSION=2026.5.1.0
+OPENVINO_SHA256=82448ac2dd1f89af7e69eb53885ef176ca3aae59e2c23d875fa23271116577b3
+# Intel keeps 2026.4.1.0 under 2026.4.1 and 2026.5.1.0 under 2026.5.1
 OPENVINO_DIR=${OPENVINO_VERSION%.*}
 OPENVINO_DIR=${OPENVINO_DIR%.0}
 
@@ -20,6 +20,16 @@ curl -fsSL --retry 3 -o "$work/voxtype" \
   "https://github.com/peteonrails/voxtype/releases/download/v${VOXTYPE_VERSION}/voxtype-${VOXTYPE_VERSION}-linux-x86_64-onnx-avx2"
 echo "${VOXTYPE_SHA256}  $work/voxtype" | sha256sum -c -
 install -Dm0755 "$work/voxtype" /usr/bin/voxtype
+
+# The window that "History" in its tray menu opens (GTK 4, which kinoite-main ships).
+# Voxtype looks for it next to itself, not in /usr/lib/voxtype
+VOXTYPE_WINDOW_SHA256=70fc9eeadb484a900bb7c5a21cdbc8a9d7cdfc1f7449bc857611e38aff8091e1
+curl -fsSL --retry 3 -o "$work/voxtype-window" \
+  "https://github.com/peteonrails/voxtype/releases/download/v${VOXTYPE_VERSION}/voxtype-${VOXTYPE_VERSION}-linux-x86_64-meetings-gtk4"
+echo "${VOXTYPE_WINDOW_SHA256}  $work/voxtype-window" | sha256sum -c -
+install -Dm0755 "$work/voxtype-window" /usr/bin/voxtype-meetings-gtk4
+# In the layer of the image that only changes with Voxtype
+setfattr -n user.component -v katze-voxtype /usr/bin/voxtype-meetings-gtk4
 
 curl -fsSL --retry 3 -o "$work/openvino.tar.gz" \
   "https://storage.openvinotoolkit.org/repositories/openvino_genai/packages/${OPENVINO_DIR}/linux/openvino_genai_ubuntu24_${OPENVINO_VERSION}_x86_64.tar.gz"
