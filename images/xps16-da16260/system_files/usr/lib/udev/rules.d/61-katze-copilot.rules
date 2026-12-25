@@ -1,0 +1,7 @@
+# The Copilot key sends Meta+Shift+F23, and the keymap turns that into XF86Assistant, which Qt has no
+# name for, so KDE cannot use it in a shortcut. F23 becomes "prog1" on the internal keyboard:
+# Meta+Shift+Launch (1), which katze-dictation.desktop lists next to Meta+H.
+# Two rules, since udev runs an IMPORT before the assignments of its own rule.
+# Not an hwdb file: that needs hwdb.bin built again, which lives in /etc.
+ACTION!="remove", SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_PATH}=="platform-i8042-serio-0", ENV{ID_INPUT_KEYBOARD}=="1", ENV{KEYBOARD_KEY_6e}="prog1", ENV{.KATZE_COPILOT}="1"
+ENV{.KATZE_COPILOT}=="1", IMPORT{builtin}="keyboard"
