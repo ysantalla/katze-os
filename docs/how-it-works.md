@@ -100,7 +100,7 @@ flowchart LR
 | `katze-icons.service` (user) | login | Katze Mono icons for the user's own applications |
 | `katze-camera.service` (user, XPS) | login | the internal camera as one PipeWire camera |
 | `katze-ir-camera.socket`, `katze-face.socket` (XPS) | on request | infrared frames for root, face check for the lock screen |
-| `katze-dictation`, `katze-ydotoold` (user, XPS) | login | dictation with Meta+H |
+| `katze-dictation`, `katze-ydotoold` (user, XPS) | login | dictation with Meta+H or the Copilot key |
 
 ---
 

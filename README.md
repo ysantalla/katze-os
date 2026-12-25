@@ -129,7 +129,7 @@ images/
       usr/libexec/katze/     camera.py, dictation-setup.sh, dictation-config.sh, dictation-model.sh, dictation-toggle.sh, platform-profile.sh, thermald-wait.sh
       usr/lib/systemd/       camera relay, dictation, infrared camera and face unlock units, thermald drop-in
       usr/lib/tuned/profiles/  katze-xps-* power profiles
-      usr/share/kglobalaccel/  Meta+H for dictation
+      usr/share/kglobalaccel/  Meta+H and the Copilot key for dictation
 bib/config.example.toml      user for test VMs
 devbox/                      Incus profile and cloud-init for per-project dev containers
 docs/                        how-it-works.md (overview, diagrams, glossary), status/ (what was tested), screenshots, the XPS's plan and checklist, VM viewers, secrets and dev containers
@@ -310,11 +310,11 @@ Once per user, without sudo, which downloads the model (790 MB, checked by sha25
 /usr/libexec/katze/dictation-setup.sh gpu      # or the GPU, faster to load (0.3 s against 0.9 s), about the same to transcribe
 ```
 
-Then **Meta+H** starts recording, and **Meta+H** again stops it and pastes the text. The clipboard gets back what it had.
+Then **Meta+H** or the **Copilot key** starts recording, and either of them again stops it and pastes the text. The clipboard gets back what it had.
 
 ```bash
 systemctl --user status katze-dictation        # the service, which waits for the model
-/usr/libexec/katze/dictation-toggle.sh         # what Meta+H runs
+/usr/libexec/katze/dictation-toggle.sh         # what both keys run
 ```
 
 After an update that brings a new Voxtype, OpenVINO or NPU driver, the model is compiled again at login, by itself. A notification says so and another says when it is ready, about four minutes later, and both stay in the notification history. Meta+H answers with a notice until then. The compiled copies from before are removed.

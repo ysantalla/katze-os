@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# What Meta+H runs: starts or stops dictating, or says why it cannot.
+# What Meta+H and the Copilot key run: starts or stops dictating, or says why it cannot.
 set -euo pipefail
 
 if systemctl --user --quiet is-active katze-dictation.service; then
